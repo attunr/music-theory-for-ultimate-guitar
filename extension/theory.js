@@ -1,0 +1,2949 @@
+// Built from musickit scripts/ug-theory/entry.ts by `npm run ug-theory`. Don't edit: rebuild.
+"use strict";
+var MusickitTheory = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all6) => {
+    for (var name in all6)
+      __defProp(target, name, { get: all6[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod3) => __copyProps(__defProp({}, "__esModule", { value: true }), mod3);
+
+  // scripts/ug-theory/entry.ts
+  var entry_exports = {};
+  __export(entry_exports, {
+    analyse: () => analyse,
+    findShift: () => findShift,
+    keyLabelOf: () => keyLabelOf,
+    notePc: () => notePc,
+    numberChords: () => numberChords,
+    parseChord: () => parseChord,
+    parseKey: () => parseKey,
+    rootPc: () => rootPc,
+    transposeChord: () => transposeChord,
+    tuningShift: () => tuningShift
+  });
+
+  // node_modules/@tonaljs/pitch-distance/node_modules/@tonaljs/pitch/dist/index.mjs
+  function isNamedPitch(src) {
+    return src !== null && typeof src === "object" && "name" in src && typeof src.name === "string" ? true : false;
+  }
+  function isPitch(pitch22) {
+    return pitch22 !== null && typeof pitch22 === "object" && "step" in pitch22 && typeof pitch22.step === "number" && "alt" in pitch22 && typeof pitch22.alt === "number" && !isNaN(pitch22.step) && !isNaN(pitch22.alt) ? true : false;
+  }
+  var FIFTHS = [0, 2, 4, -1, 1, 3, 5];
+  var STEPS_TO_OCTS = FIFTHS.map(
+    (fifths) => Math.floor(fifths * 7 / 12)
+  );
+  function coordinates(pitch22) {
+    const { step, alt, oct, dir = 1 } = pitch22;
+    const f = FIFTHS[step] + 7 * alt;
+    if (oct === void 0) {
+      return [dir * f];
+    }
+    const o = oct - STEPS_TO_OCTS[step] - 4 * alt;
+    return [dir * f, dir * o];
+  }
+
+  // node_modules/@tonaljs/pitch-distance/node_modules/@tonaljs/pitch-interval/dist/index.mjs
+  var fillStr = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var NoInterval = Object.freeze({
+    empty: true,
+    name: "",
+    num: NaN,
+    q: "",
+    type: "",
+    step: NaN,
+    alt: NaN,
+    dir: NaN,
+    simple: NaN,
+    semitones: NaN,
+    chroma: NaN,
+    coord: [],
+    oct: NaN
+  });
+  var INTERVAL_TONAL_REGEX = "([-+]?\\d+)(d{1,4}|m|M|P|A{1,4})";
+  var INTERVAL_SHORTHAND_REGEX = "(AA|A|P|M|m|d|dd)([-+]?\\d+)";
+  var REGEX = new RegExp(
+    "^" + INTERVAL_TONAL_REGEX + "|" + INTERVAL_SHORTHAND_REGEX + "$"
+  );
+  function tokenizeInterval(str) {
+    const m = REGEX.exec(`${str}`);
+    if (m === null) {
+      return ["", ""];
+    }
+    return m[1] ? [m[1], m[2]] : [m[4], m[3]];
+  }
+  var cache = {};
+  function interval(src) {
+    return typeof src === "string" ? cache[src] || (cache[src] = parse(src)) : isPitch(src) ? interval(pitchName(src)) : isNamedPitch(src) ? interval(src.name) : NoInterval;
+  }
+  var SIZES = [0, 2, 4, 5, 7, 9, 11];
+  var TYPES = "PMMPPMM";
+  function parse(str) {
+    const tokens = tokenizeInterval(str);
+    if (tokens[0] === "") {
+      return NoInterval;
+    }
+    const num = +tokens[0];
+    const q = tokens[1];
+    const step = (Math.abs(num) - 1) % 7;
+    const t = TYPES[step];
+    if (t === "M" && q === "P") {
+      return NoInterval;
+    }
+    const type = t === "M" ? "majorable" : "perfectable";
+    const name = "" + num + q;
+    const dir = num < 0 ? -1 : 1;
+    const simple = num === 8 || num === -8 ? num : dir * (step + 1);
+    const alt = qToAlt(type, q);
+    const oct = Math.floor((Math.abs(num) - 1) / 7);
+    const semitones = dir * (SIZES[step] + alt + 12 * oct);
+    const chroma2 = (dir * (SIZES[step] + alt) % 12 + 12) % 12;
+    const coord = coordinates({ step, alt, oct, dir });
+    return {
+      empty: false,
+      name,
+      num,
+      q,
+      step,
+      alt,
+      dir,
+      type,
+      simple,
+      semitones,
+      chroma: chroma2,
+      coord,
+      oct
+    };
+  }
+  function qToAlt(type, q) {
+    return q === "M" && type === "majorable" || q === "P" && type === "perfectable" ? 0 : q === "m" && type === "majorable" ? -1 : /^A+$/.test(q) ? q.length : /^d+$/.test(q) ? -1 * (type === "perfectable" ? q.length : q.length + 1) : 0;
+  }
+  function pitchName(props) {
+    const { step, alt, oct = 0, dir } = props;
+    if (!dir) {
+      return "";
+    }
+    const calcNum = step + 1 + 7 * oct;
+    const num = calcNum === 0 ? step + 1 : calcNum;
+    const d = dir < 0 ? "-" : "";
+    const type = TYPES[step] === "M" ? "majorable" : "perfectable";
+    const name = d + num + altToQ(type, alt);
+    return name;
+  }
+  function altToQ(type, alt) {
+    if (alt === 0) {
+      return type === "majorable" ? "M" : "P";
+    } else if (alt === -1 && type === "majorable") {
+      return "m";
+    } else if (alt > 0) {
+      return fillStr("A", alt);
+    } else {
+      return fillStr("d", type === "perfectable" ? alt : alt + 1);
+    }
+  }
+
+  // node_modules/@tonaljs/pitch-note/node_modules/@tonaljs/pitch/dist/index.mjs
+  function isNamedPitch2(src) {
+    return src !== null && typeof src === "object" && "name" in src && typeof src.name === "string" ? true : false;
+  }
+  function isPitch2(pitch22) {
+    return pitch22 !== null && typeof pitch22 === "object" && "step" in pitch22 && typeof pitch22.step === "number" && "alt" in pitch22 && typeof pitch22.alt === "number" && !isNaN(pitch22.step) && !isNaN(pitch22.alt) ? true : false;
+  }
+  var FIFTHS2 = [0, 2, 4, -1, 1, 3, 5];
+  var STEPS_TO_OCTS2 = FIFTHS2.map(
+    (fifths) => Math.floor(fifths * 7 / 12)
+  );
+  function coordinates2(pitch22) {
+    const { step, alt, oct, dir = 1 } = pitch22;
+    const f = FIFTHS2[step] + 7 * alt;
+    if (oct === void 0) {
+      return [dir * f];
+    }
+    const o = oct - STEPS_TO_OCTS2[step] - 4 * alt;
+    return [dir * f, dir * o];
+  }
+  var FIFTHS_TO_STEPS = [3, 0, 4, 1, 5, 2, 6];
+  function pitch2(coord) {
+    const [f, o, dir] = coord;
+    const step = FIFTHS_TO_STEPS[unaltered(f)];
+    const alt = Math.floor((f + 1) / 7);
+    if (o === void 0) {
+      return { step, alt, dir };
+    }
+    const oct = o + 4 * alt + STEPS_TO_OCTS2[step];
+    return { step, alt, oct, dir };
+  }
+  function unaltered(f) {
+    const i = (f + 1) % 7;
+    return i < 0 ? 7 + i : i;
+  }
+
+  // node_modules/@tonaljs/pitch-note/dist/index.mjs
+  var fillStr2 = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var NoNote = Object.freeze({
+    empty: true,
+    name: "",
+    letter: "",
+    acc: "",
+    pc: "",
+    step: NaN,
+    alt: NaN,
+    chroma: NaN,
+    height: NaN,
+    coord: [],
+    midi: null,
+    freq: null
+  });
+  var cache2 = /* @__PURE__ */ new Map();
+  var stepToLetter = (step) => "CDEFGAB".charAt(step);
+  var altToAcc = (alt) => alt < 0 ? fillStr2("b", -alt) : fillStr2("#", alt);
+  var accToAlt = (acc2) => acc2[0] === "b" ? -acc2.length : acc2.length;
+  function note(src) {
+    const stringSrc = JSON.stringify(src);
+    const cached = cache2.get(stringSrc);
+    if (cached) {
+      return cached;
+    }
+    const value = typeof src === "string" ? parse2(src) : isPitch2(src) ? note(pitchName2(src)) : isNamedPitch2(src) ? note(src.name) : NoNote;
+    cache2.set(stringSrc, value);
+    return value;
+  }
+  var REGEX2 = /^([a-gA-G]?)(#{1,}|b{1,}|x{1,}|)(-?\d*)\s*(.*)$/;
+  function tokenizeNote(str) {
+    const m = REGEX2.exec(str);
+    return m ? [m[1].toUpperCase(), m[2].replace(/x/g, "##"), m[3], m[4]] : ["", "", "", ""];
+  }
+  function coordToNote(noteCoord) {
+    return note(pitch2(noteCoord));
+  }
+  var mod = (n, m) => (n % m + m) % m;
+  var SEMI = [0, 2, 4, 5, 7, 9, 11];
+  function parse2(noteName) {
+    const tokens = tokenizeNote(noteName);
+    if (tokens[0] === "" || tokens[3] !== "") {
+      return NoNote;
+    }
+    const letter = tokens[0];
+    const acc2 = tokens[1];
+    const octStr = tokens[2];
+    const step = (letter.charCodeAt(0) + 3) % 7;
+    const alt = accToAlt(acc2);
+    const oct = octStr.length ? +octStr : void 0;
+    const coord = coordinates2({ step, alt, oct });
+    const name = letter + acc2 + octStr;
+    const pc = letter + acc2;
+    const chroma2 = (SEMI[step] + alt + 120) % 12;
+    const height = oct === void 0 ? mod(SEMI[step] + alt, 12) - 12 * 99 : SEMI[step] + alt + 12 * (oct + 1);
+    const midi = height >= 0 && height <= 127 ? height : null;
+    const freq = oct === void 0 ? null : Math.pow(2, (height - 69) / 12) * 440;
+    return {
+      empty: false,
+      acc: acc2,
+      alt,
+      chroma: chroma2,
+      coord,
+      freq,
+      height,
+      letter,
+      midi,
+      name,
+      oct,
+      pc,
+      step
+    };
+  }
+  function pitchName2(props) {
+    const { step, alt, oct } = props;
+    const letter = stepToLetter(step);
+    if (!letter) {
+      return "";
+    }
+    const pc = letter + altToAcc(alt);
+    return oct || oct === 0 ? pc + oct : pc;
+  }
+
+  // node_modules/@tonaljs/pitch-distance/dist/index.mjs
+  function transpose(noteName, intervalName) {
+    const note3 = note(noteName);
+    const intervalCoord = Array.isArray(intervalName) ? intervalName : interval(intervalName).coord;
+    if (note3.empty || !intervalCoord || intervalCoord.length < 2) {
+      return "";
+    }
+    const noteCoord = note3.coord;
+    const tr = noteCoord.length === 1 ? [noteCoord[0] + intervalCoord[0]] : [noteCoord[0] + intervalCoord[0], noteCoord[1] + intervalCoord[1]];
+    return coordToNote(tr).name;
+  }
+
+  // node_modules/@tonaljs/collection/dist/index.mjs
+  function rotate(times, arr) {
+    const len = arr.length;
+    const n = (times % len + len) % len;
+    return arr.slice(n, len).concat(arr.slice(0, n));
+  }
+  function compact(arr) {
+    return arr.filter((n) => n === 0 || n);
+  }
+
+  // node_modules/@tonaljs/pcset/node_modules/@tonaljs/pitch/dist/index.mjs
+  function isNamedPitch3(src) {
+    return src !== null && typeof src === "object" && "name" in src && typeof src.name === "string" ? true : false;
+  }
+  function isPitch3(pitch22) {
+    return pitch22 !== null && typeof pitch22 === "object" && "step" in pitch22 && typeof pitch22.step === "number" && "alt" in pitch22 && typeof pitch22.alt === "number" && !isNaN(pitch22.step) && !isNaN(pitch22.alt) ? true : false;
+  }
+  var FIFTHS3 = [0, 2, 4, -1, 1, 3, 5];
+  var STEPS_TO_OCTS3 = FIFTHS3.map(
+    (fifths) => Math.floor(fifths * 7 / 12)
+  );
+  function coordinates3(pitch22) {
+    const { step, alt, oct, dir = 1 } = pitch22;
+    const f = FIFTHS3[step] + 7 * alt;
+    if (oct === void 0) {
+      return [dir * f];
+    }
+    const o = oct - STEPS_TO_OCTS3[step] - 4 * alt;
+    return [dir * f, dir * o];
+  }
+
+  // node_modules/@tonaljs/pcset/node_modules/@tonaljs/pitch-interval/dist/index.mjs
+  var fillStr3 = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var NoInterval2 = Object.freeze({
+    empty: true,
+    name: "",
+    num: NaN,
+    q: "",
+    type: "",
+    step: NaN,
+    alt: NaN,
+    dir: NaN,
+    simple: NaN,
+    semitones: NaN,
+    chroma: NaN,
+    coord: [],
+    oct: NaN
+  });
+  var INTERVAL_TONAL_REGEX2 = "([-+]?\\d+)(d{1,4}|m|M|P|A{1,4})";
+  var INTERVAL_SHORTHAND_REGEX2 = "(AA|A|P|M|m|d|dd)([-+]?\\d+)";
+  var REGEX3 = new RegExp(
+    "^" + INTERVAL_TONAL_REGEX2 + "|" + INTERVAL_SHORTHAND_REGEX2 + "$"
+  );
+  function tokenizeInterval2(str) {
+    const m = REGEX3.exec(`${str}`);
+    if (m === null) {
+      return ["", ""];
+    }
+    return m[1] ? [m[1], m[2]] : [m[4], m[3]];
+  }
+  var cache3 = {};
+  function interval2(src) {
+    return typeof src === "string" ? cache3[src] || (cache3[src] = parse3(src)) : isPitch3(src) ? interval2(pitchName3(src)) : isNamedPitch3(src) ? interval2(src.name) : NoInterval2;
+  }
+  var SIZES2 = [0, 2, 4, 5, 7, 9, 11];
+  var TYPES2 = "PMMPPMM";
+  function parse3(str) {
+    const tokens = tokenizeInterval2(str);
+    if (tokens[0] === "") {
+      return NoInterval2;
+    }
+    const num = +tokens[0];
+    const q = tokens[1];
+    const step = (Math.abs(num) - 1) % 7;
+    const t = TYPES2[step];
+    if (t === "M" && q === "P") {
+      return NoInterval2;
+    }
+    const type = t === "M" ? "majorable" : "perfectable";
+    const name = "" + num + q;
+    const dir = num < 0 ? -1 : 1;
+    const simple = num === 8 || num === -8 ? num : dir * (step + 1);
+    const alt = qToAlt2(type, q);
+    const oct = Math.floor((Math.abs(num) - 1) / 7);
+    const semitones = dir * (SIZES2[step] + alt + 12 * oct);
+    const chroma2 = (dir * (SIZES2[step] + alt) % 12 + 12) % 12;
+    const coord = coordinates3({ step, alt, oct, dir });
+    return {
+      empty: false,
+      name,
+      num,
+      q,
+      step,
+      alt,
+      dir,
+      type,
+      simple,
+      semitones,
+      chroma: chroma2,
+      coord,
+      oct
+    };
+  }
+  function qToAlt2(type, q) {
+    return q === "M" && type === "majorable" || q === "P" && type === "perfectable" ? 0 : q === "m" && type === "majorable" ? -1 : /^A+$/.test(q) ? q.length : /^d+$/.test(q) ? -1 * (type === "perfectable" ? q.length : q.length + 1) : 0;
+  }
+  function pitchName3(props) {
+    const { step, alt, oct = 0, dir } = props;
+    if (!dir) {
+      return "";
+    }
+    const calcNum = step + 1 + 7 * oct;
+    const num = calcNum === 0 ? step + 1 : calcNum;
+    const d = dir < 0 ? "-" : "";
+    const type = TYPES2[step] === "M" ? "majorable" : "perfectable";
+    const name = d + num + altToQ2(type, alt);
+    return name;
+  }
+  function altToQ2(type, alt) {
+    if (alt === 0) {
+      return type === "majorable" ? "M" : "P";
+    } else if (alt === -1 && type === "majorable") {
+      return "m";
+    } else if (alt > 0) {
+      return fillStr3("A", alt);
+    } else {
+      return fillStr3("d", type === "perfectable" ? alt : alt + 1);
+    }
+  }
+
+  // node_modules/@tonaljs/pcset/dist/index.mjs
+  var EmptyPcset = {
+    empty: true,
+    name: "",
+    setNum: 0,
+    chroma: "000000000000",
+    normalized: "000000000000",
+    intervals: []
+  };
+  var setNumToChroma = (num2) => Number(num2).toString(2).padStart(12, "0");
+  var chromaToNumber = (chroma2) => parseInt(chroma2, 2);
+  var REGEX4 = /^[01]{12}$/;
+  function isChroma(set) {
+    return REGEX4.test(set);
+  }
+  var isPcsetNum = (set) => typeof set === "number" && set >= 0 && set <= 4095;
+  var isPcset = (set) => set && isChroma(set.chroma);
+  var cache4 = { [EmptyPcset.chroma]: EmptyPcset };
+  function get(src) {
+    const chroma2 = isChroma(src) ? src : isPcsetNum(src) ? setNumToChroma(src) : Array.isArray(src) ? listToChroma(src) : isPcset(src) ? src.chroma : EmptyPcset.chroma;
+    return cache4[chroma2] = cache4[chroma2] || chromaToPcset(chroma2);
+  }
+  var IVLS = [
+    "1P",
+    "2m",
+    "2M",
+    "3m",
+    "3M",
+    "4P",
+    "5d",
+    "5P",
+    "6m",
+    "6M",
+    "7m",
+    "7M"
+  ];
+  function chromaToIntervals(chroma2) {
+    const intervals2 = [];
+    for (let i = 0; i < 12; i++) {
+      if (chroma2.charAt(i) === "1") intervals2.push(IVLS[i]);
+    }
+    return intervals2;
+  }
+  function modes(set, normalize = true) {
+    const pcs = get(set);
+    const binary = pcs.chroma.split("");
+    return compact(
+      binary.map((_, i) => {
+        const r = rotate(i, binary);
+        return normalize && r[0] === "0" ? null : r.join("");
+      })
+    );
+  }
+  function isSubsetOf(set) {
+    const s = get(set).setNum;
+    return (notes2) => {
+      const o = get(notes2).setNum;
+      return s && s !== o && (o & s) === o;
+    };
+  }
+  function isSupersetOf(set) {
+    const s = get(set).setNum;
+    return (notes2) => {
+      const o = get(notes2).setNum;
+      return s && s !== o && (o | s) === o;
+    };
+  }
+  function chromaRotations(chroma2) {
+    const binary = chroma2.split("");
+    return binary.map((_, i) => rotate(i, binary).join(""));
+  }
+  function chromaToPcset(chroma2) {
+    const setNum = chromaToNumber(chroma2);
+    const normalizedNum = chromaRotations(chroma2).map(chromaToNumber).filter((n) => n >= 2048).sort()[0];
+    const normalized = setNumToChroma(normalizedNum);
+    const intervals2 = chromaToIntervals(chroma2);
+    return {
+      empty: false,
+      name: "",
+      setNum,
+      chroma: chroma2,
+      normalized,
+      intervals: intervals2
+    };
+  }
+  function listToChroma(set) {
+    if (set.length === 0) {
+      return EmptyPcset.chroma;
+    }
+    let pitch8;
+    const binary = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < set.length; i++) {
+      pitch8 = note(set[i]);
+      if (pitch8.empty) pitch8 = interval2(set[i]);
+      if (!pitch8.empty) binary[pitch8.chroma] = 1;
+    }
+    return binary.join("");
+  }
+
+  // node_modules/@tonaljs/chord-detect/node_modules/@tonaljs/chord-type/dist/index.mjs
+  var CHORDS = [
+    // ==Major==
+    ["1P 3M 5P", "major", "M ^  maj"],
+    ["1P 3M 5P 7M", "major seventh", "maj7 \u0394 ma7 M7 Maj7 ^7"],
+    ["1P 3M 5P 7M 9M", "major ninth", "maj9 \u03949 ^9"],
+    ["1P 3M 5P 7M 9M 13M", "major thirteenth", "maj13 Maj13 ^13"],
+    ["1P 3M 5P 6M", "sixth", "6 add6 add13 M6"],
+    ["1P 3M 5P 6M 9M", "sixth added ninth", "6add9 6/9 69 M69"],
+    ["1P 3M 6m 7M", "major seventh flat sixth", "M7b6 ^7b6"],
+    [
+      "1P 3M 5P 7M 11A",
+      "major seventh sharp eleventh",
+      "maj#4 \u0394#4 \u0394#11 M7#11 ^7#11 maj7#11"
+    ],
+    // ==Minor==
+    // '''Normal'''
+    ["1P 3m 5P", "minor", "m min -"],
+    ["1P 3m 5P 7m", "minor seventh", "m7 min7 mi7 -7"],
+    [
+      "1P 3m 5P 7M",
+      "minor/major seventh",
+      "m/ma7 m/maj7 mM7 mMaj7 m/M7 -\u03947 m\u0394 -^7 -maj7"
+    ],
+    ["1P 3m 5P 6M", "minor sixth", "m6 -6"],
+    ["1P 3m 5P 7m 9M", "minor ninth", "m9 -9"],
+    ["1P 3m 5P 7M 9M", "minor/major ninth", "mM9 mMaj9 -^9"],
+    ["1P 3m 5P 7m 9M 11P", "minor eleventh", "m11 -11"],
+    ["1P 3m 5P 7m 9M 13M", "minor thirteenth", "m13 -13"],
+    // '''Diminished'''
+    ["1P 3m 5d", "diminished", "dim \xB0 o"],
+    ["1P 3m 5d 7d", "diminished seventh", "dim7 \xB07 o7"],
+    ["1P 3m 5d 7m", "half-diminished", "m7b5 \xF8 -7b5 h7 h"],
+    // ==Dominant/Seventh==
+    // '''Normal'''
+    ["1P 3M 5P 7m", "dominant seventh", "7 dom"],
+    ["1P 3M 5P 7m 9M", "dominant ninth", "9"],
+    ["1P 3M 5P 7m 9M 13M", "dominant thirteenth", "13"],
+    ["1P 3M 5P 7m 11A", "lydian dominant seventh", "7#11 7#4"],
+    // '''Altered'''
+    ["1P 3M 5P 7m 9m", "dominant flat ninth", "7b9"],
+    ["1P 3M 5P 7m 9A", "dominant sharp ninth", "7#9"],
+    ["1P 3M 7m 9m", "altered", "alt7"],
+    // '''Suspended'''
+    ["1P 4P 5P", "suspended fourth", "sus4 sus"],
+    ["1P 2M 5P", "suspended second", "sus2"],
+    ["1P 4P 5P 7m", "suspended fourth seventh", "7sus4 7sus"],
+    ["1P 5P 7m 9M 11P", "eleventh", "11"],
+    [
+      "1P 4P 5P 7m 9m",
+      "suspended fourth flat ninth",
+      "b9sus phryg 7b9sus 7b9sus4"
+    ],
+    // ==Other==
+    ["1P 5P", "fifth", "5"],
+    ["1P 3M 5A", "augmented", "aug + +5 ^#5"],
+    ["1P 3m 5A", "minor augmented", "m#5 -#5 m+"],
+    ["1P 3M 5A 7M", "augmented seventh", "maj7#5 maj7+5 +maj7 ^7#5"],
+    [
+      "1P 3M 5P 7M 9M 11A",
+      "major sharp eleventh (lydian)",
+      "maj9#11 \u03949#11 ^9#11"
+    ],
+    // ==Legacy==
+    ["1P 2M 4P 5P", "", "sus24 sus4add9"],
+    ["1P 3M 5A 7M 9M", "", "maj9#5 Maj9#5"],
+    ["1P 3M 5A 7m", "", "7#5 +7 7+ 7aug aug7"],
+    ["1P 3M 5A 7m 9A", "", "7#5#9 7#9#5 7alt"],
+    ["1P 3M 5A 7m 9M", "", "9#5 9+"],
+    ["1P 3M 5A 7m 9M 11A", "", "9#5#11"],
+    ["1P 3M 5A 7m 9m", "", "7#5b9 7b9#5"],
+    ["1P 3M 5A 7m 9m 11A", "", "7#5b9#11"],
+    ["1P 3M 5A 9A", "", "+add#9"],
+    ["1P 3M 5A 9M", "", "M#5add9 +add9"],
+    ["1P 3M 5P 6M 11A", "", "M6#11 M6b5 6#11 6b5"],
+    ["1P 3M 5P 6M 7M 9M", "", "M7add13"],
+    ["1P 3M 5P 6M 9M 11A", "", "69#11"],
+    ["1P 3m 5P 6M 9M", "", "m69 -69"],
+    ["1P 3M 5P 6m 7m", "", "7b6"],
+    ["1P 3M 5P 7M 9A 11A", "", "maj7#9#11"],
+    ["1P 3M 5P 7M 9M 11A 13M", "", "M13#11 maj13#11 M13+4 M13#4"],
+    ["1P 3M 5P 7M 9m", "", "M7b9"],
+    ["1P 3M 5P 7m 11A 13m", "", "7#11b13 7b5b13"],
+    ["1P 3M 5P 7m 13M", "", "7add6 67 7add13"],
+    ["1P 3M 5P 7m 9A 11A", "", "7#9#11 7b5#9 7#9b5"],
+    ["1P 3M 5P 7m 9A 11A 13M", "", "13#9#11"],
+    ["1P 3M 5P 7m 9A 11A 13m", "", "7#9#11b13"],
+    ["1P 3M 5P 7m 9A 13M", "", "13#9"],
+    ["1P 3M 5P 7m 9A 13m", "", "7#9b13"],
+    ["1P 3M 5P 7m 9M 11A", "", "9#11 9+4 9#4"],
+    ["1P 3M 5P 7m 9M 11A 13M", "", "13#11 13+4 13#4"],
+    ["1P 3M 5P 7m 9M 11A 13m", "", "9#11b13 9b5b13"],
+    ["1P 3M 5P 7m 9m 11A", "", "7b9#11 7b5b9 7b9b5"],
+    ["1P 3M 5P 7m 9m 11A 13M", "", "13b9#11"],
+    ["1P 3M 5P 7m 9m 11A 13m", "", "7b9b13#11 7b9#11b13 7b5b9b13"],
+    ["1P 3M 5P 7m 9m 13M", "", "13b9"],
+    ["1P 3M 5P 7m 9m 13m", "", "7b9b13"],
+    ["1P 3M 5P 7m 9m 9A", "", "7b9#9"],
+    ["1P 3M 5P 9M", "", "Madd9 2 add9 add2"],
+    ["1P 3M 5P 9m", "", "Maddb9"],
+    ["1P 3M 5d", "", "Mb5"],
+    ["1P 3M 5d 6M 7m 9M", "", "13b5"],
+    ["1P 3M 5d 7M", "", "M7b5"],
+    ["1P 3M 5d 7M 9M", "", "M9b5"],
+    ["1P 3M 5d 7m", "", "7b5"],
+    ["1P 3M 5d 7m 9M", "", "9b5"],
+    ["1P 3M 7m", "", "7no5"],
+    ["1P 3M 7m 13m", "", "7b13"],
+    ["1P 3M 7m 9M", "", "9no5"],
+    ["1P 3M 7m 9M 13M", "", "13no5"],
+    ["1P 3M 7m 9M 13m", "", "9b13"],
+    ["1P 3m 4P 5P", "", "madd4"],
+    ["1P 3m 5P 6m 7M", "", "mMaj7b6"],
+    ["1P 3m 5P 6m 7M 9M", "", "mMaj9b6"],
+    ["1P 3m 5P 7m 11P", "", "m7add11 m7add4"],
+    ["1P 3m 5P 9M", "", "madd9"],
+    ["1P 3m 5d 6M 7M", "", "o7M7"],
+    ["1P 3m 5d 7M", "", "oM7"],
+    ["1P 3m 6m 7M", "", "mb6M7"],
+    ["1P 3m 6m 7m", "", "m7#5"],
+    ["1P 3m 6m 7m 9M", "", "m9#5"],
+    ["1P 3m 5A 7m 9M 11P", "", "m11A"],
+    ["1P 3m 6m 9m", "", "mb6b9"],
+    ["1P 2M 3m 5d 7m", "", "m9b5"],
+    ["1P 4P 5A 7M", "", "M7#5sus4"],
+    ["1P 4P 5A 7M 9M", "", "M9#5sus4"],
+    ["1P 4P 5A 7m", "", "7#5sus4"],
+    ["1P 4P 5P 7M", "", "M7sus4"],
+    ["1P 4P 5P 7M 9M", "", "M9sus4"],
+    ["1P 4P 5P 7m 9M", "", "9sus4 9sus"],
+    ["1P 4P 5P 7m 9M 13M", "", "13sus4 13sus"],
+    ["1P 4P 5P 7m 9m 13m", "", "7sus4b9b13 7b9b13sus4"],
+    ["1P 4P 7m 10m", "", "4 quartal"],
+    ["1P 5P 7m 9m 11P", "", "11b9"]
+  ];
+  var data_default = CHORDS;
+  var NoChordType = {
+    ...EmptyPcset,
+    name: "",
+    quality: "Unknown",
+    intervals: [],
+    aliases: []
+  };
+  var dictionary = [];
+  var index = {};
+  function all() {
+    return dictionary.slice();
+  }
+  function add(intervals, aliases, fullName) {
+    const quality = getQuality(intervals);
+    const chord2 = {
+      ...get(intervals),
+      name: fullName || "",
+      quality,
+      intervals,
+      aliases
+    };
+    dictionary.push(chord2);
+    if (chord2.name) {
+      index[chord2.name] = chord2;
+    }
+    index[chord2.setNum] = chord2;
+    index[chord2.chroma] = chord2;
+    chord2.aliases.forEach((alias) => addAlias(chord2, alias));
+  }
+  function addAlias(chord2, alias) {
+    index[alias] = chord2;
+  }
+  function getQuality(intervals) {
+    const has = (interval7) => intervals.indexOf(interval7) !== -1;
+    return has("5A") ? "Augmented" : has("3M") ? "Major" : has("5d") ? "Diminished" : has("3m") ? "Minor" : "Unknown";
+  }
+  data_default.forEach(
+    ([ivls, fullName, names2]) => add(ivls.split(" "), names2.split(" "), fullName)
+  );
+  dictionary.sort((a, b) => a.setNum - b.setNum);
+
+  // node_modules/@tonaljs/chord-detect/dist/index.mjs
+  var namedSet = (notes) => {
+    const pcToName = notes.reduce((record, n) => {
+      const chroma2 = note(n).chroma;
+      if (chroma2 !== void 0) {
+        record[chroma2] = record[chroma2] || note(n).name;
+      }
+      return record;
+    }, {});
+    return (chroma2) => pcToName[chroma2];
+  };
+  function detect(source, options = {}) {
+    const notes = source.map((n) => note(n).pc).filter((x) => x);
+    if (note.length === 0) {
+      return [];
+    }
+    const found = findMatches(notes, 1, options);
+    return found.filter((chord2) => chord2.weight).sort((a, b) => b.weight - a.weight).map((chord2) => chord2.name);
+  }
+  var BITMASK = {
+    // 3m 000100000000
+    // 3M 000010000000
+    anyThirds: 384,
+    // 5P 000000010000
+    perfectFifth: 16,
+    // 5d 000000100000
+    // 5A 000000001000
+    nonPerfectFifths: 40,
+    anySeventh: 3
+  };
+  var testChromaNumber = (bitmask) => (chromaNumber) => Boolean(chromaNumber & bitmask);
+  var hasAnyThird = testChromaNumber(BITMASK.anyThirds);
+  var hasPerfectFifth = testChromaNumber(BITMASK.perfectFifth);
+  var hasAnySeventh = testChromaNumber(BITMASK.anySeventh);
+  var hasNonPerfectFifth = testChromaNumber(BITMASK.nonPerfectFifths);
+  function hasAnyThirdAndPerfectFifthAndAnySeventh(chordType2) {
+    const chromaNumber = parseInt(chordType2.chroma, 2);
+    return hasAnyThird(chromaNumber) && hasPerfectFifth(chromaNumber) && hasAnySeventh(chromaNumber);
+  }
+  function withPerfectFifth(chroma2) {
+    const chromaNumber = parseInt(chroma2, 2);
+    return hasNonPerfectFifth(chromaNumber) ? chroma2 : (chromaNumber | 16).toString(2);
+  }
+  function findMatches(notes, weight, options) {
+    const tonic = notes[0];
+    const tonicChroma = note(tonic).chroma;
+    const noteName = namedSet(notes);
+    const allModes = modes(notes, false);
+    const found = [];
+    allModes.forEach((mode, index7) => {
+      const modeWithPerfectFifth = options.assumePerfectFifth && withPerfectFifth(mode);
+      const chordTypes = all().filter((chordType2) => {
+        if (options.assumePerfectFifth && hasAnyThirdAndPerfectFifthAndAnySeventh(chordType2)) {
+          return chordType2.chroma === modeWithPerfectFifth;
+        }
+        return chordType2.chroma === mode;
+      });
+      chordTypes.forEach((chordType2) => {
+        const chordName = chordType2.aliases[0];
+        const baseNote = noteName(index7);
+        const isInversion = index7 !== tonicChroma;
+        if (isInversion) {
+          found.push({
+            weight: 0.5 * weight,
+            name: `${baseNote}${chordName}/${tonic}`
+          });
+        } else {
+          found.push({ weight: 1 * weight, name: `${baseNote}${chordName}` });
+        }
+      });
+    });
+    return found;
+  }
+
+  // node_modules/@tonaljs/pitch/dist/index.mjs
+  function isNamedPitch4(src) {
+    return src !== null && typeof src === "object" && "name" in src && typeof src.name === "string" ? true : false;
+  }
+  function isPitch4(pitch22) {
+    return pitch22 !== null && typeof pitch22 === "object" && "step" in pitch22 && typeof pitch22.step === "number" && "alt" in pitch22 && typeof pitch22.alt === "number" ? true : false;
+  }
+  var FIFTHS4 = [0, 2, 4, -1, 1, 3, 5];
+  var STEPS_TO_OCTS4 = FIFTHS4.map(
+    (fifths) => Math.floor(fifths * 7 / 12)
+  );
+  function coordinates4(pitch22) {
+    const { step, alt, oct, dir = 1 } = pitch22;
+    const f = FIFTHS4[step] + 7 * alt;
+    if (oct === void 0) {
+      return [dir * f];
+    }
+    const o = oct - STEPS_TO_OCTS4[step] - 4 * alt;
+    return [dir * f, dir * o];
+  }
+  var FIFTHS_TO_STEPS2 = [3, 0, 4, 1, 5, 2, 6];
+  function pitch4(coord) {
+    const [f, o, dir] = coord;
+    const step = FIFTHS_TO_STEPS2[unaltered2(f)];
+    const alt = Math.floor((f + 1) / 7);
+    if (o === void 0) {
+      return { step, alt, dir };
+    }
+    const oct = o + 4 * alt + STEPS_TO_OCTS4[step];
+    return { step, alt, oct, dir };
+  }
+  function unaltered2(f) {
+    const i = (f + 1) % 7;
+    return i < 0 ? 7 + i : i;
+  }
+
+  // node_modules/@tonaljs/pitch-interval/dist/index.mjs
+  var fillStr4 = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var NoInterval3 = { empty: true, name: "", acc: "" };
+  var INTERVAL_TONAL_REGEX3 = "([-+]?\\d+)(d{1,4}|m|M|P|A{1,4})";
+  var INTERVAL_SHORTHAND_REGEX3 = "(AA|A|P|M|m|d|dd)([-+]?\\d+)";
+  var REGEX5 = new RegExp(
+    "^" + INTERVAL_TONAL_REGEX3 + "|" + INTERVAL_SHORTHAND_REGEX3 + "$"
+  );
+  function tokenizeInterval3(str) {
+    const m = REGEX5.exec(`${str}`);
+    if (m === null) {
+      return ["", ""];
+    }
+    return m[1] ? [m[1], m[2]] : [m[4], m[3]];
+  }
+  var cache5 = {};
+  function interval3(src) {
+    return typeof src === "string" ? cache5[src] || (cache5[src] = parse4(src)) : isPitch4(src) ? interval3(pitchName4(src)) : isNamedPitch4(src) ? interval3(src.name) : NoInterval3;
+  }
+  var SIZES3 = [0, 2, 4, 5, 7, 9, 11];
+  var TYPES3 = "PMMPPMM";
+  function parse4(str) {
+    const tokens = tokenizeInterval3(str);
+    if (tokens[0] === "") {
+      return NoInterval3;
+    }
+    const num = +tokens[0];
+    const q = tokens[1];
+    const step = (Math.abs(num) - 1) % 7;
+    const t = TYPES3[step];
+    if (t === "M" && q === "P") {
+      return NoInterval3;
+    }
+    const type = t === "M" ? "majorable" : "perfectable";
+    const name = "" + num + q;
+    const dir = num < 0 ? -1 : 1;
+    const simple = num === 8 || num === -8 ? num : dir * (step + 1);
+    const alt = qToAlt3(type, q);
+    const oct = Math.floor((Math.abs(num) - 1) / 7);
+    const semitones = dir * (SIZES3[step] + alt + 12 * oct);
+    const chroma2 = (dir * (SIZES3[step] + alt) % 12 + 12) % 12;
+    const coord = coordinates4({ step, alt, oct, dir });
+    return {
+      empty: false,
+      name,
+      num,
+      q,
+      step,
+      alt,
+      dir,
+      type,
+      simple,
+      semitones,
+      chroma: chroma2,
+      coord,
+      oct
+    };
+  }
+  function coordToInterval2(coord, forceDescending) {
+    const [f, o = 0] = coord;
+    const isDescending = f * 7 + o * 12 < 0;
+    const ivl = forceDescending || isDescending ? [-f, -o, -1] : [f, o, 1];
+    return interval3(pitch4(ivl));
+  }
+  function qToAlt3(type, q) {
+    return q === "M" && type === "majorable" || q === "P" && type === "perfectable" ? 0 : q === "m" && type === "majorable" ? -1 : /^A+$/.test(q) ? q.length : /^d+$/.test(q) ? -1 * (type === "perfectable" ? q.length : q.length + 1) : 0;
+  }
+  function pitchName4(props) {
+    const { step, alt, oct = 0, dir } = props;
+    if (!dir) {
+      return "";
+    }
+    const calcNum = step + 1 + 7 * oct;
+    const num = calcNum === 0 ? step + 1 : calcNum;
+    const d = dir < 0 ? "-" : "";
+    const type = TYPES3[step] === "M" ? "majorable" : "perfectable";
+    const name = d + num + altToQ3(type, alt);
+    return name;
+  }
+  function altToQ3(type, alt) {
+    if (alt === 0) {
+      return type === "majorable" ? "M" : "P";
+    } else if (alt === -1 && type === "majorable") {
+      return "m";
+    } else if (alt > 0) {
+      return fillStr4("A", alt);
+    } else {
+      return fillStr4("d", type === "perfectable" ? alt : alt + 1);
+    }
+  }
+
+  // node_modules/@tonaljs/core/node_modules/@tonaljs/pitch-note/dist/index.mjs
+  var fillStr5 = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var NoNote2 = { empty: true, name: "", pc: "", acc: "" };
+  var cache6 = /* @__PURE__ */ new Map();
+  var stepToLetter2 = (step) => "CDEFGAB".charAt(step);
+  var altToAcc2 = (alt) => alt < 0 ? fillStr5("b", -alt) : fillStr5("#", alt);
+  var accToAlt2 = (acc2) => acc2[0] === "b" ? -acc2.length : acc2.length;
+  function note2(src) {
+    const stringSrc = JSON.stringify(src);
+    const cached = cache6.get(stringSrc);
+    if (cached) {
+      return cached;
+    }
+    const value = typeof src === "string" ? parse5(src) : isPitch4(src) ? note2(pitchName5(src)) : isNamedPitch4(src) ? note2(src.name) : NoNote2;
+    cache6.set(stringSrc, value);
+    return value;
+  }
+  var REGEX6 = /^([a-gA-G]?)(#{1,}|b{1,}|x{1,}|)(-?\d*)\s*(.*)$/;
+  function tokenizeNote2(str) {
+    const m = REGEX6.exec(str);
+    return m ? [m[1].toUpperCase(), m[2].replace(/x/g, "##"), m[3], m[4]] : ["", "", "", ""];
+  }
+  function coordToNote2(noteCoord) {
+    return note2(pitch4(noteCoord));
+  }
+  var mod2 = (n, m) => (n % m + m) % m;
+  var SEMI2 = [0, 2, 4, 5, 7, 9, 11];
+  function parse5(noteName) {
+    const tokens = tokenizeNote2(noteName);
+    if (tokens[0] === "" || tokens[3] !== "") {
+      return NoNote2;
+    }
+    const letter = tokens[0];
+    const acc2 = tokens[1];
+    const octStr = tokens[2];
+    const step = (letter.charCodeAt(0) + 3) % 7;
+    const alt = accToAlt2(acc2);
+    const oct = octStr.length ? +octStr : void 0;
+    const coord = coordinates4({ step, alt, oct });
+    const name = letter + acc2 + octStr;
+    const pc = letter + acc2;
+    const chroma2 = (SEMI2[step] + alt + 120) % 12;
+    const height = oct === void 0 ? mod2(SEMI2[step] + alt, 12) - 12 * 99 : SEMI2[step] + alt + 12 * (oct + 1);
+    const midi = height >= 0 && height <= 127 ? height : null;
+    const freq = oct === void 0 ? null : Math.pow(2, (height - 69) / 12) * 440;
+    return {
+      empty: false,
+      acc: acc2,
+      alt,
+      chroma: chroma2,
+      coord,
+      freq,
+      height,
+      letter,
+      midi,
+      name,
+      oct,
+      pc,
+      step
+    };
+  }
+  function pitchName5(props) {
+    const { step, alt, oct } = props;
+    const letter = stepToLetter2(step);
+    if (!letter) {
+      return "";
+    }
+    const pc = letter + altToAcc2(alt);
+    return oct || oct === 0 ? pc + oct : pc;
+  }
+
+  // node_modules/@tonaljs/core/node_modules/@tonaljs/pitch-distance/dist/index.mjs
+  function transpose2(noteName, intervalName) {
+    const note3 = note2(noteName);
+    const intervalCoord = Array.isArray(intervalName) ? intervalName : interval3(intervalName).coord;
+    if (note3.empty || !intervalCoord || intervalCoord.length < 2) {
+      return "";
+    }
+    const noteCoord = note3.coord;
+    const tr = noteCoord.length === 1 ? [noteCoord[0] + intervalCoord[0]] : [noteCoord[0] + intervalCoord[0], noteCoord[1] + intervalCoord[1]];
+    return coordToNote2(tr).name;
+  }
+  function tonicIntervalsTransposer(intervals, tonic) {
+    const len = intervals.length;
+    return (normalized) => {
+      if (!tonic)
+        return "";
+      const index7 = normalized < 0 ? (len - -normalized % len) % len : normalized % len;
+      const octaves = Math.floor(normalized / len);
+      const root = transpose2(tonic, [0, octaves]);
+      return transpose2(root, intervals[index7]);
+    };
+  }
+  function distance2(fromNote, toNote) {
+    const from = note2(fromNote);
+    const to = note2(toNote);
+    if (from.empty || to.empty) {
+      return "";
+    }
+    const fcoord = from.coord;
+    const tcoord = to.coord;
+    const fifths = tcoord[0] - fcoord[0];
+    const octs = fcoord.length === 2 && tcoord.length === 2 ? tcoord[1] - fcoord[1] : -Math.floor(fifths * 7 / 12);
+    const forceDescending = to.height === from.height && to.midi !== null && from.midi !== null && from.step > to.step;
+    return coordToInterval2([fifths, octs], forceDescending).name;
+  }
+
+  // node_modules/@tonaljs/core/dist/index.mjs
+  function deprecate(original, alternative, fn) {
+    return function(...args) {
+      console.warn(`${original} is deprecated. Use ${alternative}.`);
+      return fn.apply(this, args);
+    };
+  }
+  var isNamed = deprecate("isNamed", "isNamedPitch", isNamedPitch4);
+
+  // node_modules/@tonaljs/chord-type/dist/index.mjs
+  var CHORDS2 = [
+    ["1P 3M 5P", "major", "M ^  maj"],
+    ["1P 3M 5P 7M", "major seventh", "maj7 \u0394 ma7 M7 Maj7 ^7"],
+    ["1P 3M 5P 7M 9M", "major ninth", "maj9 \u03949 ^9"],
+    ["1P 3M 5P 7M 9M 13M", "major thirteenth", "maj13 Maj13 ^13"],
+    ["1P 3M 5P 6M", "sixth", "6 add6 add13 M6"],
+    ["1P 3M 5P 6M 9M", "sixth added ninth", "6add9 6/9 69 M69"],
+    ["1P 3M 6m 7M", "major seventh flat sixth", "M7b6 ^7b6"],
+    [
+      "1P 3M 5P 7M 11A",
+      "major seventh sharp eleventh",
+      "maj#4 \u0394#4 \u0394#11 M7#11 ^7#11 maj7#11"
+    ],
+    ["1P 3m 5P", "minor", "m min -"],
+    ["1P 3m 5P 7m", "minor seventh", "m7 min7 mi7 -7"],
+    [
+      "1P 3m 5P 7M",
+      "minor/major seventh",
+      "m/ma7 m/maj7 mM7 mMaj7 m/M7 -\u03947 m\u0394 -^7"
+    ],
+    ["1P 3m 5P 6M", "minor sixth", "m6 -6"],
+    ["1P 3m 5P 7m 9M", "minor ninth", "m9 -9"],
+    ["1P 3m 5P 7M 9M", "minor/major ninth", "mM9 mMaj9 -^9"],
+    ["1P 3m 5P 7m 9M 11P", "minor eleventh", "m11 -11"],
+    ["1P 3m 5P 7m 9M 13M", "minor thirteenth", "m13 -13"],
+    ["1P 3m 5d", "diminished", "dim \xB0 o"],
+    ["1P 3m 5d 7d", "diminished seventh", "dim7 \xB07 o7"],
+    ["1P 3m 5d 7m", "half-diminished", "m7b5 \xF8 -7b5 h7 h"],
+    ["1P 3M 5P 7m", "dominant seventh", "7 dom"],
+    ["1P 3M 5P 7m 9M", "dominant ninth", "9"],
+    ["1P 3M 5P 7m 9M 13M", "dominant thirteenth", "13"],
+    ["1P 3M 5P 7m 11A", "lydian dominant seventh", "7#11 7#4"],
+    ["1P 3M 5P 7m 9m", "dominant flat ninth", "7b9"],
+    ["1P 3M 5P 7m 9A", "dominant sharp ninth", "7#9"],
+    ["1P 3M 7m 9m", "altered", "alt7"],
+    ["1P 4P 5P", "suspended fourth", "sus4 sus"],
+    ["1P 2M 5P", "suspended second", "sus2"],
+    ["1P 4P 5P 7m", "suspended fourth seventh", "7sus4 7sus"],
+    ["1P 5P 7m 9M 11P", "eleventh", "11"],
+    [
+      "1P 4P 5P 7m 9m",
+      "suspended fourth flat ninth",
+      "b9sus phryg 7b9sus 7b9sus4"
+    ],
+    ["1P 5P", "fifth", "5"],
+    ["1P 3M 5A", "augmented", "aug + +5 ^#5"],
+    ["1P 3m 5A", "minor augmented", "m#5 -#5 m+"],
+    ["1P 3M 5A 7M", "augmented seventh", "maj7#5 maj7+5 +maj7 ^7#5"],
+    [
+      "1P 3M 5P 7M 9M 11A",
+      "major sharp eleventh (lydian)",
+      "maj9#11 \u03949#11 ^9#11"
+    ],
+    ["1P 2M 4P 5P", "", "sus24 sus4add9"],
+    ["1P 3M 5A 7M 9M", "", "maj9#5 Maj9#5"],
+    ["1P 3M 5A 7m", "", "7#5 +7 7+ 7aug aug7"],
+    ["1P 3M 5A 7m 9A", "", "7#5#9 7#9#5 7alt"],
+    ["1P 3M 5A 7m 9M", "", "9#5 9+"],
+    ["1P 3M 5A 7m 9M 11A", "", "9#5#11"],
+    ["1P 3M 5A 7m 9m", "", "7#5b9 7b9#5"],
+    ["1P 3M 5A 7m 9m 11A", "", "7#5b9#11"],
+    ["1P 3M 5A 9A", "", "+add#9"],
+    ["1P 3M 5A 9M", "", "M#5add9 +add9"],
+    ["1P 3M 5P 6M 11A", "", "M6#11 M6b5 6#11 6b5"],
+    ["1P 3M 5P 6M 7M 9M", "", "M7add13"],
+    ["1P 3M 5P 6M 9M 11A", "", "69#11"],
+    ["1P 3m 5P 6M 9M", "", "m69 -69"],
+    ["1P 3M 5P 6m 7m", "", "7b6"],
+    ["1P 3M 5P 7M 9A 11A", "", "maj7#9#11"],
+    ["1P 3M 5P 7M 9M 11A 13M", "", "M13#11 maj13#11 M13+4 M13#4"],
+    ["1P 3M 5P 7M 9m", "", "M7b9"],
+    ["1P 3M 5P 7m 11A 13m", "", "7#11b13 7b5b13"],
+    ["1P 3M 5P 7m 13M", "", "7add6 67 7add13"],
+    ["1P 3M 5P 7m 9A 11A", "", "7#9#11 7b5#9 7#9b5"],
+    ["1P 3M 5P 7m 9A 11A 13M", "", "13#9#11"],
+    ["1P 3M 5P 7m 9A 11A 13m", "", "7#9#11b13"],
+    ["1P 3M 5P 7m 9A 13M", "", "13#9"],
+    ["1P 3M 5P 7m 9A 13m", "", "7#9b13"],
+    ["1P 3M 5P 7m 9M 11A", "", "9#11 9+4 9#4"],
+    ["1P 3M 5P 7m 9M 11A 13M", "", "13#11 13+4 13#4"],
+    ["1P 3M 5P 7m 9M 11A 13m", "", "9#11b13 9b5b13"],
+    ["1P 3M 5P 7m 9m 11A", "", "7b9#11 7b5b9 7b9b5"],
+    ["1P 3M 5P 7m 9m 11A 13M", "", "13b9#11"],
+    ["1P 3M 5P 7m 9m 11A 13m", "", "7b9b13#11 7b9#11b13 7b5b9b13"],
+    ["1P 3M 5P 7m 9m 13M", "", "13b9"],
+    ["1P 3M 5P 7m 9m 13m", "", "7b9b13"],
+    ["1P 3M 5P 7m 9m 9A", "", "7b9#9"],
+    ["1P 3M 5P 9M", "", "Madd9 2 add9 add2"],
+    ["1P 3M 5P 9m", "", "Maddb9"],
+    ["1P 3M 5d", "", "Mb5"],
+    ["1P 3M 5d 6M 7m 9M", "", "13b5"],
+    ["1P 3M 5d 7M", "", "M7b5"],
+    ["1P 3M 5d 7M 9M", "", "M9b5"],
+    ["1P 3M 5d 7m", "", "7b5"],
+    ["1P 3M 5d 7m 9M", "", "9b5"],
+    ["1P 3M 7m", "", "7no5"],
+    ["1P 3M 7m 13m", "", "7b13"],
+    ["1P 3M 7m 9M", "", "9no5"],
+    ["1P 3M 7m 9M 13M", "", "13no5"],
+    ["1P 3M 7m 9M 13m", "", "9b13"],
+    ["1P 3m 4P 5P", "", "madd4"],
+    ["1P 3m 5P 6m 7M", "", "mMaj7b6"],
+    ["1P 3m 5P 6m 7M 9M", "", "mMaj9b6"],
+    ["1P 3m 5P 7m 11P", "", "m7add11 m7add4"],
+    ["1P 3m 5P 9M", "", "madd9"],
+    ["1P 3m 5d 6M 7M", "", "o7M7"],
+    ["1P 3m 5d 7M", "", "oM7"],
+    ["1P 3m 6m 7M", "", "mb6M7"],
+    ["1P 3m 6m 7m", "", "m7#5"],
+    ["1P 3m 6m 7m 9M", "", "m9#5"],
+    ["1P 3m 5A 7m 9M 11P", "", "m11A"],
+    ["1P 3m 6m 9m", "", "mb6b9"],
+    ["1P 2M 3m 5d 7m", "", "m9b5"],
+    ["1P 4P 5A 7M", "", "M7#5sus4"],
+    ["1P 4P 5A 7M 9M", "", "M9#5sus4"],
+    ["1P 4P 5A 7m", "", "7#5sus4"],
+    ["1P 4P 5P 7M", "", "M7sus4"],
+    ["1P 4P 5P 7M 9M", "", "M9sus4"],
+    ["1P 4P 5P 7m 9M", "", "9sus4 9sus"],
+    ["1P 4P 5P 7m 9M 13M", "", "13sus4 13sus"],
+    ["1P 4P 5P 7m 9m 13m", "", "7sus4b9b13 7b9b13sus4"],
+    ["1P 4P 7m 10m", "", "4 quartal"],
+    ["1P 5P 7m 9m 11P", "", "11b9"]
+  ];
+  var data_default2 = CHORDS2;
+  var NoChordType2 = {
+    ...EmptyPcset,
+    name: "",
+    quality: "Unknown",
+    intervals: [],
+    aliases: []
+  };
+  var dictionary2 = [];
+  var index2 = {};
+  function get2(type) {
+    return index2[type] || NoChordType2;
+  }
+  var chordType = deprecate("ChordType.chordType", "ChordType.get", get2);
+  function all2() {
+    return dictionary2.slice();
+  }
+  var entries = deprecate("ChordType.entries", "ChordType.all", all2);
+  function add2(intervals, aliases, fullName) {
+    const quality = getQuality2(intervals);
+    const chord2 = {
+      ...get(intervals),
+      name: fullName || "",
+      quality,
+      intervals,
+      aliases
+    };
+    dictionary2.push(chord2);
+    if (chord2.name) {
+      index2[chord2.name] = chord2;
+    }
+    index2[chord2.setNum] = chord2;
+    index2[chord2.chroma] = chord2;
+    chord2.aliases.forEach((alias) => addAlias2(chord2, alias));
+  }
+  function addAlias2(chord2, alias) {
+    index2[alias] = chord2;
+  }
+  function getQuality2(intervals) {
+    const has = (interval7) => intervals.indexOf(interval7) !== -1;
+    return has("5A") ? "Augmented" : has("3M") ? "Major" : has("5d") ? "Diminished" : has("3m") ? "Minor" : "Unknown";
+  }
+  data_default2.forEach(
+    ([ivls, fullName, names2]) => add2(ivls.split(" "), names2.split(" "), fullName)
+  );
+  dictionary2.sort((a, b) => a.setNum - b.setNum);
+
+  // node_modules/@tonaljs/scale-type/dist/index.mjs
+  var SCALES = [
+    // Basic scales
+    ["1P 2M 3M 5P 6M", "major pentatonic", "pentatonic"],
+    ["1P 2M 3M 4P 5P 6M 7M", "major", "ionian"],
+    ["1P 2M 3m 4P 5P 6m 7m", "minor", "aeolian"],
+    // Jazz common scales
+    ["1P 2M 3m 3M 5P 6M", "major blues"],
+    ["1P 3m 4P 5d 5P 7m", "minor blues", "blues"],
+    ["1P 2M 3m 4P 5P 6M 7M", "melodic minor"],
+    ["1P 2M 3m 4P 5P 6m 7M", "harmonic minor"],
+    ["1P 2M 3M 4P 5P 6M 7m 7M", "bebop"],
+    ["1P 2M 3m 4P 5d 6m 6M 7M", "diminished", "whole-half diminished"],
+    // Modes
+    ["1P 2M 3m 4P 5P 6M 7m", "dorian"],
+    ["1P 2M 3M 4A 5P 6M 7M", "lydian"],
+    ["1P 2M 3M 4P 5P 6M 7m", "mixolydian", "dominant"],
+    ["1P 2m 3m 4P 5P 6m 7m", "phrygian"],
+    ["1P 2m 3m 4P 5d 6m 7m", "locrian"],
+    // 5-note scales
+    ["1P 3M 4P 5P 7M", "ionian pentatonic"],
+    ["1P 3M 4P 5P 7m", "mixolydian pentatonic", "indian"],
+    ["1P 2M 4P 5P 6M", "ritusen"],
+    ["1P 2M 4P 5P 7m", "egyptian"],
+    // Source: https://en.wikipedia.org/wiki/Neapolitan_scale
+    ["1P 3M 4P 5d 7m", "neapolitan major pentatonic"],
+    ["1P 3m 4P 5P 6m", "vietnamese 1"],
+    ["1P 2m 3m 5P 6m", "pelog"],
+    ["1P 2m 4P 5P 6m", "kumoijoshi"],
+    ["1P 2M 3m 5P 6m", "hirajoshi"],
+    ["1P 2m 4P 5d 7m", "iwato"],
+    ["1P 2m 4P 5P 7m", "in-sen"],
+    ["1P 3M 4A 5P 7M", "lydian pentatonic", "chinese"],
+    ["1P 3m 4P 6m 7m", "malkos raga"],
+    ["1P 3m 4P 5d 7m", "locrian pentatonic", "minor seven flat five pentatonic"],
+    ["1P 3m 4P 5P 7m", "minor pentatonic", "vietnamese 2"],
+    ["1P 3m 4P 5P 6M", "minor six pentatonic"],
+    ["1P 2M 3m 5P 6M", "flat three pentatonic", "kumoi"],
+    ["1P 2M 3M 5P 6m", "flat six pentatonic"],
+    ["1P 2m 3M 5P 6M", "scriabin"],
+    ["1P 3M 5d 6m 7m", "whole tone pentatonic"],
+    ["1P 3M 4A 5A 7M", "lydian #5p pentatonic"],
+    ["1P 3M 4A 5P 7m", "lydian dominant pentatonic"],
+    ["1P 3m 4P 5P 7M", "minor #7m pentatonic"],
+    ["1P 3m 4d 5d 7m", "super locrian pentatonic"],
+    // 6-note scales
+    ["1P 2M 3m 4P 5P 7M", "minor hexatonic"],
+    ["1P 2A 3M 5P 5A 7M", "augmented"],
+    ["1P 2M 4P 5P 6M 7m", "piongio"],
+    // Source: https://en.wikipedia.org/wiki/Neapolitan_scale
+    ["1P 2m 3M 4A 6M 7m", "prometheus neapolitan"],
+    ["1P 2M 3M 4A 6M 7m", "prometheus"],
+    ["1P 2m 3M 5d 6m 7m", "mystery #1"],
+    ["1P 2m 3M 4P 5A 6M", "six tone symmetric"],
+    ["1P 2M 3M 4A 5A 6A", "whole tone", "messiaen's mode #1"],
+    ["1P 2m 4P 4A 5P 7M", "messiaen's mode #5"],
+    // 7-note scales
+    ["1P 2M 3M 4P 5d 6m 7m", "locrian major", "arabian"],
+    ["1P 2m 3M 4A 5P 6m 7M", "double harmonic lydian"],
+    [
+      "1P 2m 2A 3M 4A 6m 7m",
+      "altered",
+      "super locrian",
+      "diminished whole tone",
+      "pomeroy"
+    ],
+    ["1P 2M 3m 4P 5d 6m 7m", "locrian #2", "half-diminished", "aeolian b5"],
+    [
+      "1P 2M 3M 4P 5P 6m 7m",
+      "mixolydian b6",
+      "melodic minor fifth mode",
+      "hindu"
+    ],
+    ["1P 2M 3M 4A 5P 6M 7m", "lydian dominant", "lydian b7", "overtone"],
+    ["1P 2M 3M 4A 5A 6M 7M", "lydian augmented"],
+    [
+      "1P 2m 3m 4P 5P 6M 7m",
+      "dorian b2",
+      "phrygian #6",
+      "melodic minor second mode"
+    ],
+    [
+      "1P 2m 3m 4d 5d 6m 7d",
+      "ultralocrian",
+      "superlocrian bb7",
+      "superlocrian diminished"
+    ],
+    ["1P 2m 3m 4P 5d 6M 7m", "locrian 6", "locrian natural 6", "locrian sharp 6"],
+    ["1P 2A 3M 4P 5P 5A 7M", "augmented heptatonic"],
+    // Source https://en.wikipedia.org/wiki/Ukrainian_Dorian_scale
+    [
+      "1P 2M 3m 4A 5P 6M 7m",
+      "dorian #4",
+      "ukrainian dorian",
+      "romanian minor",
+      "altered dorian"
+    ],
+    ["1P 2M 3m 4A 5P 6M 7M", "lydian diminished"],
+    ["1P 2M 3M 4A 5A 7m 7M", "leading whole tone"],
+    ["1P 2M 3M 4A 5P 6m 7m", "lydian minor"],
+    ["1P 2m 3M 4P 5P 6m 7m", "phrygian dominant", "spanish", "phrygian major"],
+    ["1P 2m 3m 4P 5P 6m 7M", "balinese"],
+    // Source: https://en.wikipedia.org/wiki/Neapolitan_scale
+    ["1P 2m 3m 4P 5P 6M 7M", "neapolitan major"],
+    ["1P 2M 3M 4P 5P 6m 7M", "harmonic major"],
+    ["1P 2m 3M 4P 5P 6m 7M", "double harmonic major", "gypsy"],
+    ["1P 2M 3m 4A 5P 6m 7M", "hungarian minor"],
+    ["1P 2A 3M 4A 5P 6M 7m", "hungarian major"],
+    ["1P 2m 3M 4P 5d 6M 7m", "oriental"],
+    ["1P 2m 3m 3M 4A 5P 7m", "flamenco"],
+    ["1P 2m 3m 4A 5P 6m 7M", "todi raga"],
+    ["1P 2m 3M 4P 5d 6m 7M", "persian"],
+    ["1P 2m 3M 5d 6m 7m 7M", "enigmatic"],
+    [
+      "1P 2M 3M 4P 5A 6M 7M",
+      "major augmented",
+      "major #5",
+      "ionian augmented",
+      "ionian #5"
+    ],
+    ["1P 2A 3M 4A 5P 6M 7M", "lydian #9"],
+    // 8-note scales
+    ["1P 2m 2M 4P 4A 5P 6m 7M", "messiaen's mode #4"],
+    ["1P 2m 3M 4P 4A 5P 6m 7M", "purvi raga"],
+    ["1P 2m 3m 3M 4P 5P 6m 7m", "spanish heptatonic"],
+    ["1P 2M 3m 3M 4P 5P 6M 7m", "bebop minor"],
+    ["1P 2M 3M 4P 5P 5A 6M 7M", "bebop major"],
+    ["1P 2m 3m 4P 5d 5P 6m 7m", "bebop locrian"],
+    ["1P 2M 3m 4P 5P 6m 7m 7M", "minor bebop"],
+    ["1P 2M 3M 4P 5d 5P 6M 7M", "ichikosucho"],
+    ["1P 2M 3m 4P 5P 6m 6M 7M", "minor six diminished"],
+    [
+      "1P 2m 3m 3M 4A 5P 6M 7m",
+      "half-whole diminished",
+      "dominant diminished",
+      "messiaen's mode #2"
+    ],
+    ["1P 3m 3M 4P 5P 6M 7m 7M", "kafi raga"],
+    ["1P 2M 3M 4P 4A 5A 6A 7M", "messiaen's mode #6"],
+    // 9-note scales
+    ["1P 2M 3m 3M 4P 5d 5P 6M 7m", "composite blues"],
+    ["1P 2M 3m 3M 4A 5P 6m 7m 7M", "messiaen's mode #3"],
+    // 10-note scales
+    ["1P 2m 2M 3m 4P 4A 5P 6m 6M 7M", "messiaen's mode #7"],
+    // 12-note scales
+    ["1P 2m 2M 3m 3M 4P 5d 5P 6m 6M 7m 7M", "chromatic"]
+  ];
+  var data_default3 = SCALES;
+  var NoScaleType = {
+    ...EmptyPcset,
+    intervals: [],
+    aliases: []
+  };
+  var dictionary3 = [];
+  var index3 = {};
+  function get3(type) {
+    return index3[type] || NoScaleType;
+  }
+  function all3() {
+    return dictionary3.slice();
+  }
+  function add3(intervals, name, aliases = []) {
+    const scale = { ...get(intervals), name, intervals, aliases };
+    dictionary3.push(scale);
+    index3[scale.name] = scale;
+    index3[scale.setNum] = scale;
+    index3[scale.chroma] = scale;
+    scale.aliases.forEach((alias) => addAlias3(scale, alias));
+    return scale;
+  }
+  function addAlias3(scale, alias) {
+    index3[alias] = scale;
+  }
+  data_default3.forEach(
+    ([ivls, name, ...aliases]) => add3(ivls.split(" "), name, aliases)
+  );
+
+  // node_modules/@tonaljs/chord/dist/index.mjs
+  var NoChord = {
+    empty: true,
+    name: "",
+    symbol: "",
+    root: "",
+    rootDegree: 0,
+    type: "",
+    tonic: null,
+    setNum: NaN,
+    quality: "Unknown",
+    chroma: "",
+    normalized: "",
+    aliases: [],
+    notes: [],
+    intervals: []
+  };
+  function tokenize(name) {
+    const [letter, acc2, oct, type] = tokenizeNote2(name);
+    if (letter === "") {
+      return ["", name];
+    }
+    if (letter === "A" && type === "ug") {
+      return ["", "aug"];
+    }
+    return [letter + acc2, oct + type];
+  }
+  function get4(src) {
+    if (src === "") {
+      return NoChord;
+    }
+    if (Array.isArray(src) && src.length === 2) {
+      return getChord(src[1], src[0]);
+    } else {
+      const [tonic, type] = tokenize(src);
+      const chord2 = getChord(type, tonic);
+      return chord2.empty ? getChord(src) : chord2;
+    }
+  }
+  function getChord(typeName, optionalTonic, optionalRoot) {
+    const type = get2(typeName);
+    const tonic = note2(optionalTonic || "");
+    const root = note2(optionalRoot || "");
+    if (type.empty || optionalTonic && tonic.empty || optionalRoot && root.empty) {
+      return NoChord;
+    }
+    const rootInterval = distance2(tonic.pc, root.pc);
+    const rootDegree = type.intervals.indexOf(rootInterval) + 1;
+    if (!root.empty && !rootDegree) {
+      return NoChord;
+    }
+    const intervals = Array.from(type.intervals);
+    for (let i = 1; i < rootDegree; i++) {
+      const num = intervals[0][0];
+      const quality = intervals[0][1];
+      const newNum = parseInt(num, 10) + 7;
+      intervals.push(`${newNum}${quality}`);
+      intervals.shift();
+    }
+    const notes = tonic.empty ? [] : intervals.map((i) => transpose2(tonic, i));
+    typeName = type.aliases.indexOf(typeName) !== -1 ? typeName : type.aliases[0];
+    const symbol = `${tonic.empty ? "" : tonic.pc}${typeName}${root.empty || rootDegree <= 1 ? "" : "/" + root.pc}`;
+    const name = `${optionalTonic ? tonic.pc + " " : ""}${type.name}${rootDegree > 1 && optionalRoot ? " over " + root.pc : ""}`;
+    return {
+      ...type,
+      name,
+      symbol,
+      type: type.name,
+      root: root.name,
+      intervals,
+      rootDegree,
+      tonic: tonic.name,
+      notes
+    };
+  }
+  var chord = deprecate("Chord.chord", "Chord.get", get4);
+  function transpose3(chordName, interval7) {
+    const [tonic, type] = tokenize(chordName);
+    if (!tonic) {
+      return chordName;
+    }
+    return transpose2(tonic, interval7) + type;
+  }
+  function chordScales(name) {
+    const s = get4(name);
+    const isChordIncluded = isSupersetOf(s.chroma);
+    return all3().filter((scale) => isChordIncluded(scale.chroma)).map((scale) => scale.name);
+  }
+  function extended(chordName) {
+    const s = get4(chordName);
+    const isSuperset = isSupersetOf(s.chroma);
+    return all2().filter((chord2) => isSuperset(chord2.chroma)).map((chord2) => s.tonic + chord2.aliases[0]);
+  }
+  function reduced(chordName) {
+    const s = get4(chordName);
+    const isSubset = isSubsetOf(s.chroma);
+    return all2().filter((chord2) => isSubset(chord2.chroma)).map((chord2) => s.tonic + chord2.aliases[0]);
+  }
+  function degrees(chordName) {
+    const { intervals, tonic } = get4(chordName);
+    const transpose22 = tonicIntervalsTransposer(intervals, tonic);
+    return (degree) => degree ? transpose22(degree > 0 ? degree - 1 : degree) : "";
+  }
+  function steps(chordName) {
+    const { intervals, tonic } = get4(chordName);
+    return tonicIntervalsTransposer(intervals, tonic);
+  }
+  var chord_default = {
+    getChord,
+    get: get4,
+    detect,
+    chordScales,
+    extended,
+    reduced,
+    tokenize,
+    transpose: transpose3,
+    degrees,
+    steps,
+    chord
+  };
+
+  // node_modules/@tonaljs/duration-value/dist/index.mjs
+  var DATA = [
+    [
+      0.125,
+      "dl",
+      ["large", "duplex longa", "maxima", "octuple", "octuple whole"]
+    ],
+    [0.25, "l", ["long", "longa"]],
+    [0.5, "d", ["double whole", "double", "breve"]],
+    [1, "w", ["whole", "semibreve"]],
+    [2, "h", ["half", "minim"]],
+    [4, "q", ["quarter", "crotchet"]],
+    [8, "e", ["eighth", "quaver"]],
+    [16, "s", ["sixteenth", "semiquaver"]],
+    [32, "t", ["thirty-second", "demisemiquaver"]],
+    [64, "sf", ["sixty-fourth", "hemidemisemiquaver"]],
+    [128, "h", ["hundred twenty-eighth"]],
+    [256, "th", ["two hundred fifty-sixth"]]
+  ];
+  var data_default4 = DATA;
+  var VALUES = [];
+  data_default4.forEach(
+    ([denominator, shorthand, names2]) => add4(denominator, shorthand, names2)
+  );
+  function add4(denominator, shorthand, names2) {
+    VALUES.push({
+      empty: false,
+      dots: "",
+      name: "",
+      value: 1 / denominator,
+      fraction: denominator < 1 ? [1 / denominator, 1] : [1, denominator],
+      shorthand,
+      names: names2
+    });
+  }
+
+  // node_modules/@tonaljs/interval/dist/index.mjs
+  var IQ = "P m M m M P d P m M m M".split(" ");
+  var add5 = combinator((a, b) => [a[0] + b[0], a[1] + b[1]]);
+  var substract = combinator((a, b) => [a[0] - b[0], a[1] - b[1]]);
+  function combinator(fn) {
+    return (a, b) => {
+      const coordA = interval3(a).coord;
+      const coordB = interval3(b).coord;
+      if (coordA && coordB) {
+        const coord = fn(coordA, coordB);
+        return coordToInterval2(coord).name;
+      }
+    };
+  }
+
+  // node_modules/@tonaljs/midi/dist/index.mjs
+  var L2 = Math.log(2);
+  var L440 = Math.log(440);
+  var SHARPS = "C C# D D# E F F# G G# A A# B".split(" ");
+  var FLATS = "C Db D Eb E F Gb G Ab A Bb B".split(" ");
+
+  // node_modules/@tonaljs/note/dist/index.mjs
+  var transpose4 = transpose;
+
+  // node_modules/@tonaljs/roman-numeral/node_modules/@tonaljs/pitch/dist/index.mjs
+  function isNamedPitch5(src) {
+    return src !== null && typeof src === "object" && "name" in src && typeof src.name === "string" ? true : false;
+  }
+  function isPitch5(pitch22) {
+    return pitch22 !== null && typeof pitch22 === "object" && "step" in pitch22 && typeof pitch22.step === "number" && "alt" in pitch22 && typeof pitch22.alt === "number" && !isNaN(pitch22.step) && !isNaN(pitch22.alt) ? true : false;
+  }
+  var FIFTHS5 = [0, 2, 4, -1, 1, 3, 5];
+  var STEPS_TO_OCTS5 = FIFTHS5.map(
+    (fifths) => Math.floor(fifths * 7 / 12)
+  );
+  function coordinates5(pitch22) {
+    const { step, alt, oct, dir = 1 } = pitch22;
+    const f = FIFTHS5[step] + 7 * alt;
+    if (oct === void 0) {
+      return [dir * f];
+    }
+    const o = oct - STEPS_TO_OCTS5[step] - 4 * alt;
+    return [dir * f, dir * o];
+  }
+
+  // node_modules/@tonaljs/roman-numeral/node_modules/@tonaljs/pitch-interval/dist/index.mjs
+  var fillStr6 = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var NoInterval4 = Object.freeze({
+    empty: true,
+    name: "",
+    num: NaN,
+    q: "",
+    type: "",
+    step: NaN,
+    alt: NaN,
+    dir: NaN,
+    simple: NaN,
+    semitones: NaN,
+    chroma: NaN,
+    coord: [],
+    oct: NaN
+  });
+  var INTERVAL_TONAL_REGEX4 = "([-+]?\\d+)(d{1,4}|m|M|P|A{1,4})";
+  var INTERVAL_SHORTHAND_REGEX4 = "(AA|A|P|M|m|d|dd)([-+]?\\d+)";
+  var REGEX7 = new RegExp(
+    "^" + INTERVAL_TONAL_REGEX4 + "|" + INTERVAL_SHORTHAND_REGEX4 + "$"
+  );
+  function tokenizeInterval4(str) {
+    const m = REGEX7.exec(`${str}`);
+    if (m === null) {
+      return ["", ""];
+    }
+    return m[1] ? [m[1], m[2]] : [m[4], m[3]];
+  }
+  var cache7 = {};
+  function interval4(src) {
+    return typeof src === "string" ? cache7[src] || (cache7[src] = parse6(src)) : isPitch5(src) ? interval4(pitchName6(src)) : isNamedPitch5(src) ? interval4(src.name) : NoInterval4;
+  }
+  var SIZES4 = [0, 2, 4, 5, 7, 9, 11];
+  var TYPES4 = "PMMPPMM";
+  function parse6(str) {
+    const tokens = tokenizeInterval4(str);
+    if (tokens[0] === "") {
+      return NoInterval4;
+    }
+    const num = +tokens[0];
+    const q = tokens[1];
+    const step = (Math.abs(num) - 1) % 7;
+    const t = TYPES4[step];
+    if (t === "M" && q === "P") {
+      return NoInterval4;
+    }
+    const type = t === "M" ? "majorable" : "perfectable";
+    const name = "" + num + q;
+    const dir = num < 0 ? -1 : 1;
+    const simple = num === 8 || num === -8 ? num : dir * (step + 1);
+    const alt = qToAlt4(type, q);
+    const oct = Math.floor((Math.abs(num) - 1) / 7);
+    const semitones = dir * (SIZES4[step] + alt + 12 * oct);
+    const chroma2 = (dir * (SIZES4[step] + alt) % 12 + 12) % 12;
+    const coord = coordinates5({ step, alt, oct, dir });
+    return {
+      empty: false,
+      name,
+      num,
+      q,
+      step,
+      alt,
+      dir,
+      type,
+      simple,
+      semitones,
+      chroma: chroma2,
+      coord,
+      oct
+    };
+  }
+  function qToAlt4(type, q) {
+    return q === "M" && type === "majorable" || q === "P" && type === "perfectable" ? 0 : q === "m" && type === "majorable" ? -1 : /^A+$/.test(q) ? q.length : /^d+$/.test(q) ? -1 * (type === "perfectable" ? q.length : q.length + 1) : 0;
+  }
+  function pitchName6(props) {
+    const { step, alt, oct = 0, dir } = props;
+    if (!dir) {
+      return "";
+    }
+    const calcNum = step + 1 + 7 * oct;
+    const num = calcNum === 0 ? step + 1 : calcNum;
+    const d = dir < 0 ? "-" : "";
+    const type = TYPES4[step] === "M" ? "majorable" : "perfectable";
+    const name = d + num + altToQ4(type, alt);
+    return name;
+  }
+  function altToQ4(type, alt) {
+    if (alt === 0) {
+      return type === "majorable" ? "M" : "P";
+    } else if (alt === -1 && type === "majorable") {
+      return "m";
+    } else if (alt > 0) {
+      return fillStr6("A", alt);
+    } else {
+      return fillStr6("d", type === "perfectable" ? alt : alt + 1);
+    }
+  }
+
+  // node_modules/@tonaljs/roman-numeral/dist/index.mjs
+  var NoRomanNumeral = { empty: true, name: "", chordType: "" };
+  var cache8 = {};
+  function get5(src) {
+    return typeof src === "string" ? cache8[src] || (cache8[src] = parse7(src)) : typeof src === "number" ? get5(NAMES[src] || "") : isPitch5(src) ? fromPitch(src) : isNamedPitch5(src) ? get5(src.name) : NoRomanNumeral;
+  }
+  function fromPitch(pitch8) {
+    return get5(altToAcc(pitch8.alt) + NAMES[pitch8.step]);
+  }
+  var REGEX8 = /^(#{1,}|b{1,}|x{1,}|)(IV|I{1,3}|VI{0,2}|iv|i{1,3}|vi{0,2})([^IViv]*)$/;
+  function tokenize2(str) {
+    return REGEX8.exec(str) || ["", "", "", ""];
+  }
+  var ROMANS = "I II III IV V VI VII";
+  var NAMES = ROMANS.split(" ");
+  var NAMES_MINOR = ROMANS.toLowerCase().split(" ");
+  function parse7(src) {
+    const [name, acc2, roman, chordType2] = tokenize2(src);
+    if (!roman) {
+      return NoRomanNumeral;
+    }
+    const upperRoman = roman.toUpperCase();
+    const step = NAMES.indexOf(upperRoman);
+    const alt = accToAlt(acc2);
+    const dir = 1;
+    return {
+      empty: false,
+      name,
+      roman,
+      interval: interval4({ step, alt, dir }).name,
+      acc: acc2,
+      chordType: chordType2,
+      alt,
+      step,
+      major: roman === upperRoman,
+      oct: 0,
+      dir
+    };
+  }
+
+  // node_modules/@tonaljs/key/dist/index.mjs
+  var Empty = Object.freeze([]);
+  var NoKey = {
+    type: "major",
+    tonic: "",
+    alteration: 0,
+    keySignature: ""
+  };
+  var NoKeyScale = {
+    tonic: "",
+    grades: Empty,
+    intervals: Empty,
+    scale: Empty,
+    triads: Empty,
+    chords: Empty,
+    chordsHarmonicFunction: Empty,
+    chordScales: Empty,
+    secondaryDominants: Empty,
+    secondaryDominantSupertonics: Empty,
+    substituteDominantsMinorRelative: Empty,
+    substituteDominants: Empty,
+    substituteDominantSupertonics: Empty,
+    secondaryDominantsMinorRelative: Empty
+  };
+  var NoMajorKey = {
+    ...NoKey,
+    ...NoKeyScale,
+    type: "major",
+    minorRelative: "",
+    scale: Empty,
+    substituteDominants: Empty,
+    secondaryDominantSupertonics: Empty,
+    substituteDominantsMinorRelative: Empty
+  };
+  var NoMinorKey = {
+    ...NoKey,
+    type: "minor",
+    relativeMajor: "",
+    natural: NoKeyScale,
+    harmonic: NoKeyScale,
+    melodic: NoKeyScale
+  };
+  var mapScaleToType = (scale, list, sep = "") => list.map((type, i) => `${scale[i]}${sep}${type}`);
+  function keyScale(grades, triads2, chordTypes, harmonicFunctions, chordScales2) {
+    return (tonic) => {
+      const intervals = grades.map((gr) => get5(gr).interval || "");
+      const scale = intervals.map((interval7) => transpose4(tonic, interval7));
+      const chords2 = mapScaleToType(scale, chordTypes);
+      const secondaryDominants = scale.map((note22) => transpose4(note22, "5P")).map(
+        (note22) => (
+          // A secondary dominant is a V chord which:
+          // 1. is not diatonic to the key,
+          // 2. it must have a diatonic root.
+          scale.includes(note22) && !chords2.includes(note22 + "7") ? note22 + "7" : ""
+        )
+      );
+      const secondaryDominantSupertonics = supertonics(
+        secondaryDominants,
+        triads2
+      );
+      const substituteDominants = secondaryDominants.map((chord2) => {
+        if (!chord2) return "";
+        const domRoot = chord2.slice(0, -1);
+        const subRoot = transpose4(domRoot, "5d");
+        return subRoot + "7";
+      });
+      const substituteDominantSupertonics = supertonics(
+        substituteDominants,
+        triads2
+      );
+      return {
+        tonic,
+        grades,
+        intervals,
+        scale,
+        triads: mapScaleToType(scale, triads2),
+        chords: chords2,
+        chordsHarmonicFunction: harmonicFunctions.slice(),
+        chordScales: mapScaleToType(scale, chordScales2, " "),
+        secondaryDominants,
+        secondaryDominantSupertonics,
+        substituteDominants,
+        substituteDominantSupertonics,
+        // @deprecated use secondaryDominantsSupertonic
+        secondaryDominantsMinorRelative: secondaryDominantSupertonics,
+        // @deprecated use secondaryDominantsSupertonic
+        substituteDominantsMinorRelative: substituteDominantSupertonics
+      };
+    };
+  }
+  var supertonics = (dominants, targetTriads) => {
+    return dominants.map((chord2, index7) => {
+      if (!chord2) return "";
+      const domRoot = chord2.slice(0, -1);
+      const minorRoot = transpose4(domRoot, "5P");
+      const target = targetTriads[index7];
+      const isMinor = target.endsWith("m");
+      return isMinor ? minorRoot + "m7" : minorRoot + "m7b5";
+    });
+  };
+  var MajorScale = keyScale(
+    "I II III IV V VI VII".split(" "),
+    " m m   m dim".split(" "),
+    "maj7 m7 m7 maj7 7 m7 m7b5".split(" "),
+    "T SD T SD D T D".split(" "),
+    "major,dorian,phrygian,lydian,mixolydian,minor,locrian".split(",")
+  );
+  var NaturalScale = keyScale(
+    "I II bIII IV V bVI bVII".split(" "),
+    "m dim  m m  ".split(" "),
+    "m7 m7b5 maj7 m7 m7 maj7 7".split(" "),
+    "T SD T SD D SD SD".split(" "),
+    "minor,locrian,major,dorian,phrygian,lydian,mixolydian".split(",")
+  );
+  var HarmonicScale = keyScale(
+    "I II bIII IV V bVI VII".split(" "),
+    "m dim aug m   dim".split(" "),
+    "mMaj7 m7b5 +maj7 m7 7 maj7 o7".split(" "),
+    "T SD T SD D SD D".split(" "),
+    "harmonic minor,locrian 6,major augmented,lydian diminished,phrygian dominant,lydian #9,ultralocrian".split(
+      ","
+    )
+  );
+  var MelodicScale = keyScale(
+    "I II bIII IV V VI VII".split(" "),
+    "m m aug   dim dim".split(" "),
+    "m6 m7 +maj7 7 7 m7b5 m7b5".split(" "),
+    "T SD T SD D  ".split(" "),
+    "melodic minor,dorian b2,lydian augmented,lydian dominant,mixolydian b6,locrian #2,altered".split(
+      ","
+    )
+  );
+
+  // node_modules/@tonaljs/mode/node_modules/@tonaljs/pitch/dist/index.mjs
+  function isNamedPitch6(src) {
+    return src !== null && typeof src === "object" && "name" in src && typeof src.name === "string" ? true : false;
+  }
+  function isPitch6(pitch22) {
+    return pitch22 !== null && typeof pitch22 === "object" && "step" in pitch22 && typeof pitch22.step === "number" && "alt" in pitch22 && typeof pitch22.alt === "number" && !isNaN(pitch22.step) && !isNaN(pitch22.alt) ? true : false;
+  }
+  var FIFTHS6 = [0, 2, 4, -1, 1, 3, 5];
+  var STEPS_TO_OCTS6 = FIFTHS6.map(
+    (fifths) => Math.floor(fifths * 7 / 12)
+  );
+  function coordinates6(pitch22) {
+    const { step, alt, oct, dir = 1 } = pitch22;
+    const f = FIFTHS6[step] + 7 * alt;
+    if (oct === void 0) {
+      return [dir * f];
+    }
+    const o = oct - STEPS_TO_OCTS6[step] - 4 * alt;
+    return [dir * f, dir * o];
+  }
+  var FIFTHS_TO_STEPS3 = [3, 0, 4, 1, 5, 2, 6];
+  function pitch6(coord) {
+    const [f, o, dir] = coord;
+    const step = FIFTHS_TO_STEPS3[unaltered3(f)];
+    const alt = Math.floor((f + 1) / 7);
+    if (o === void 0) {
+      return { step, alt, dir };
+    }
+    const oct = o + 4 * alt + STEPS_TO_OCTS6[step];
+    return { step, alt, oct, dir };
+  }
+  function unaltered3(f) {
+    const i = (f + 1) % 7;
+    return i < 0 ? 7 + i : i;
+  }
+
+  // node_modules/@tonaljs/mode/node_modules/@tonaljs/pitch-interval/dist/index.mjs
+  var fillStr7 = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var NoInterval5 = Object.freeze({
+    empty: true,
+    name: "",
+    num: NaN,
+    q: "",
+    type: "",
+    step: NaN,
+    alt: NaN,
+    dir: NaN,
+    simple: NaN,
+    semitones: NaN,
+    chroma: NaN,
+    coord: [],
+    oct: NaN
+  });
+  var INTERVAL_TONAL_REGEX5 = "([-+]?\\d+)(d{1,4}|m|M|P|A{1,4})";
+  var INTERVAL_SHORTHAND_REGEX5 = "(AA|A|P|M|m|d|dd)([-+]?\\d+)";
+  var REGEX9 = new RegExp(
+    "^" + INTERVAL_TONAL_REGEX5 + "|" + INTERVAL_SHORTHAND_REGEX5 + "$"
+  );
+  function tokenizeInterval5(str) {
+    const m = REGEX9.exec(`${str}`);
+    if (m === null) {
+      return ["", ""];
+    }
+    return m[1] ? [m[1], m[2]] : [m[4], m[3]];
+  }
+  var cache9 = {};
+  function interval5(src) {
+    return typeof src === "string" ? cache9[src] || (cache9[src] = parse8(src)) : isPitch6(src) ? interval5(pitchName7(src)) : isNamedPitch6(src) ? interval5(src.name) : NoInterval5;
+  }
+  var SIZES5 = [0, 2, 4, 5, 7, 9, 11];
+  var TYPES5 = "PMMPPMM";
+  function parse8(str) {
+    const tokens = tokenizeInterval5(str);
+    if (tokens[0] === "") {
+      return NoInterval5;
+    }
+    const num = +tokens[0];
+    const q = tokens[1];
+    const step = (Math.abs(num) - 1) % 7;
+    const t = TYPES5[step];
+    if (t === "M" && q === "P") {
+      return NoInterval5;
+    }
+    const type = t === "M" ? "majorable" : "perfectable";
+    const name = "" + num + q;
+    const dir = num < 0 ? -1 : 1;
+    const simple = num === 8 || num === -8 ? num : dir * (step + 1);
+    const alt = qToAlt5(type, q);
+    const oct = Math.floor((Math.abs(num) - 1) / 7);
+    const semitones = dir * (SIZES5[step] + alt + 12 * oct);
+    const chroma2 = (dir * (SIZES5[step] + alt) % 12 + 12) % 12;
+    const coord = coordinates6({ step, alt, oct, dir });
+    return {
+      empty: false,
+      name,
+      num,
+      q,
+      step,
+      alt,
+      dir,
+      type,
+      simple,
+      semitones,
+      chroma: chroma2,
+      coord,
+      oct
+    };
+  }
+  function coordToInterval3(coord, forceDescending) {
+    const [f, o = 0] = coord;
+    const isDescending = f * 7 + o * 12 < 0;
+    const ivl = forceDescending || isDescending ? [-f, -o, -1] : [f, o, 1];
+    return interval5(pitch6(ivl));
+  }
+  function qToAlt5(type, q) {
+    return q === "M" && type === "majorable" || q === "P" && type === "perfectable" ? 0 : q === "m" && type === "majorable" ? -1 : /^A+$/.test(q) ? q.length : /^d+$/.test(q) ? -1 * (type === "perfectable" ? q.length : q.length + 1) : 0;
+  }
+  function pitchName7(props) {
+    const { step, alt, oct = 0, dir } = props;
+    if (!dir) {
+      return "";
+    }
+    const calcNum = step + 1 + 7 * oct;
+    const num = calcNum === 0 ? step + 1 : calcNum;
+    const d = dir < 0 ? "-" : "";
+    const type = TYPES5[step] === "M" ? "majorable" : "perfectable";
+    const name = d + num + altToQ5(type, alt);
+    return name;
+  }
+  function altToQ5(type, alt) {
+    if (alt === 0) {
+      return type === "majorable" ? "M" : "P";
+    } else if (alt === -1 && type === "majorable") {
+      return "m";
+    } else if (alt > 0) {
+      return fillStr7("A", alt);
+    } else {
+      return fillStr7("d", type === "perfectable" ? alt : alt + 1);
+    }
+  }
+
+  // node_modules/@tonaljs/mode/node_modules/@tonaljs/interval/dist/index.mjs
+  var IQ2 = "P m M m M P d P m M m M".split(" ");
+  var add6 = combinator2((a, b) => [a[0] + b[0], a[1] + b[1]]);
+  var subtract = combinator2((a, b) => [a[0] - b[0], a[1] - b[1]]);
+  function combinator2(fn) {
+    return (a, b) => {
+      const coordA = interval5(a).coord;
+      const coordB = interval5(b).coord;
+      if (coordA && coordB) {
+        const coord = fn(coordA, coordB);
+        return coordToInterval3(coord).name;
+      }
+    };
+  }
+
+  // node_modules/@tonaljs/mode/dist/index.mjs
+  var MODES = [
+    [0, 2773, 0, "ionian", "", "Maj7", "major"],
+    [1, 2902, 2, "dorian", "m", "m7"],
+    [2, 3418, 4, "phrygian", "m", "m7"],
+    [3, 2741, -1, "lydian", "", "Maj7"],
+    [4, 2774, 1, "mixolydian", "", "7"],
+    [5, 2906, 3, "aeolian", "m", "m7", "minor"],
+    [6, 3434, 5, "locrian", "dim", "m7b5"]
+  ];
+  var NoMode = {
+    ...EmptyPcset,
+    name: "",
+    alt: 0,
+    modeNum: NaN,
+    triad: "",
+    seventh: "",
+    aliases: []
+  };
+  var modes2 = MODES.map(toMode);
+  var index4 = {};
+  modes2.forEach((mode2) => {
+    index4[mode2.name] = mode2;
+    mode2.aliases.forEach((alias) => {
+      index4[alias] = mode2;
+    });
+  });
+  function get6(name) {
+    return typeof name === "string" ? index4[name.toLowerCase()] || NoMode : name && name.name ? get6(name.name) : NoMode;
+  }
+  function toMode(mode2) {
+    const [modeNum, setNum, alt, name, triad, seventh, alias] = mode2;
+    const aliases = alias ? [alias] : [];
+    const chroma2 = Number(setNum).toString(2);
+    const intervals = get3(name).intervals;
+    return {
+      empty: false,
+      intervals,
+      modeNum,
+      chroma: chroma2,
+      normalized: chroma2,
+      name,
+      setNum,
+      alt,
+      triad,
+      seventh,
+      aliases
+    };
+  }
+  function chords(chords2) {
+    return (modeName, tonic) => {
+      const mode2 = get6(modeName);
+      if (mode2.empty) return [];
+      const triads2 = rotate(mode2.modeNum, chords2);
+      const tonics = mode2.intervals.map((i) => transpose(tonic, i));
+      return triads2.map((triad, i) => tonics[i] + triad);
+    };
+  }
+  var triads = chords(MODES.map((x) => x[4]));
+  var seventhChords = chords(MODES.map((x) => x[5]));
+
+  // node_modules/@tonaljs/progression/node_modules/@tonaljs/chord-type/dist/index.mjs
+  var CHORDS3 = [
+    // ==Major==
+    ["1P 3M 5P", "major", "M ^  maj"],
+    ["1P 3M 5P 7M", "major seventh", "maj7 \u0394 ma7 M7 Maj7 ^7"],
+    ["1P 3M 5P 7M 9M", "major ninth", "maj9 \u03949 ^9"],
+    ["1P 3M 5P 7M 9M 13M", "major thirteenth", "maj13 Maj13 ^13"],
+    ["1P 3M 5P 6M", "sixth", "6 add6 add13 M6"],
+    ["1P 3M 5P 6M 9M", "sixth added ninth", "6add9 6/9 69 M69"],
+    ["1P 3M 6m 7M", "major seventh flat sixth", "M7b6 ^7b6"],
+    [
+      "1P 3M 5P 7M 11A",
+      "major seventh sharp eleventh",
+      "maj#4 \u0394#4 \u0394#11 M7#11 ^7#11 maj7#11"
+    ],
+    // ==Minor==
+    // '''Normal'''
+    ["1P 3m 5P", "minor", "m min -"],
+    ["1P 3m 5P 7m", "minor seventh", "m7 min7 mi7 -7"],
+    [
+      "1P 3m 5P 7M",
+      "minor/major seventh",
+      "m/ma7 m/maj7 mM7 mMaj7 m/M7 -\u03947 m\u0394 -^7 -maj7"
+    ],
+    ["1P 3m 5P 6M", "minor sixth", "m6 -6"],
+    ["1P 3m 5P 7m 9M", "minor ninth", "m9 -9"],
+    ["1P 3m 5P 7M 9M", "minor/major ninth", "mM9 mMaj9 -^9"],
+    ["1P 3m 5P 7m 9M 11P", "minor eleventh", "m11 -11"],
+    ["1P 3m 5P 7m 9M 13M", "minor thirteenth", "m13 -13"],
+    // '''Diminished'''
+    ["1P 3m 5d", "diminished", "dim \xB0 o"],
+    ["1P 3m 5d 7d", "diminished seventh", "dim7 \xB07 o7"],
+    ["1P 3m 5d 7m", "half-diminished", "m7b5 \xF8 -7b5 h7 h"],
+    // ==Dominant/Seventh==
+    // '''Normal'''
+    ["1P 3M 5P 7m", "dominant seventh", "7 dom"],
+    ["1P 3M 5P 7m 9M", "dominant ninth", "9"],
+    ["1P 3M 5P 7m 9M 13M", "dominant thirteenth", "13"],
+    ["1P 3M 5P 7m 11A", "lydian dominant seventh", "7#11 7#4"],
+    // '''Altered'''
+    ["1P 3M 5P 7m 9m", "dominant flat ninth", "7b9"],
+    ["1P 3M 5P 7m 9A", "dominant sharp ninth", "7#9"],
+    ["1P 3M 7m 9m", "altered", "alt7"],
+    // '''Suspended'''
+    ["1P 4P 5P", "suspended fourth", "sus4 sus"],
+    ["1P 2M 5P", "suspended second", "sus2"],
+    ["1P 4P 5P 7m", "suspended fourth seventh", "7sus4 7sus"],
+    ["1P 5P 7m 9M 11P", "eleventh", "11"],
+    [
+      "1P 4P 5P 7m 9m",
+      "suspended fourth flat ninth",
+      "b9sus phryg 7b9sus 7b9sus4"
+    ],
+    // ==Other==
+    ["1P 5P", "fifth", "5"],
+    ["1P 3M 5A", "augmented", "aug + +5 ^#5"],
+    ["1P 3m 5A", "minor augmented", "m#5 -#5 m+"],
+    ["1P 3M 5A 7M", "augmented seventh", "maj7#5 maj7+5 +maj7 ^7#5"],
+    [
+      "1P 3M 5P 7M 9M 11A",
+      "major sharp eleventh (lydian)",
+      "maj9#11 \u03949#11 ^9#11"
+    ],
+    // ==Legacy==
+    ["1P 2M 4P 5P", "", "sus24 sus4add9"],
+    ["1P 3M 5A 7M 9M", "", "maj9#5 Maj9#5"],
+    ["1P 3M 5A 7m", "", "7#5 +7 7+ 7aug aug7"],
+    ["1P 3M 5A 7m 9A", "", "7#5#9 7#9#5 7alt"],
+    ["1P 3M 5A 7m 9M", "", "9#5 9+"],
+    ["1P 3M 5A 7m 9M 11A", "", "9#5#11"],
+    ["1P 3M 5A 7m 9m", "", "7#5b9 7b9#5"],
+    ["1P 3M 5A 7m 9m 11A", "", "7#5b9#11"],
+    ["1P 3M 5A 9A", "", "+add#9"],
+    ["1P 3M 5A 9M", "", "M#5add9 +add9"],
+    ["1P 3M 5P 6M 11A", "", "M6#11 M6b5 6#11 6b5"],
+    ["1P 3M 5P 6M 7M 9M", "", "M7add13"],
+    ["1P 3M 5P 6M 9M 11A", "", "69#11"],
+    ["1P 3m 5P 6M 9M", "", "m69 -69"],
+    ["1P 3M 5P 6m 7m", "", "7b6"],
+    ["1P 3M 5P 7M 9A 11A", "", "maj7#9#11"],
+    ["1P 3M 5P 7M 9M 11A 13M", "", "M13#11 maj13#11 M13+4 M13#4"],
+    ["1P 3M 5P 7M 9m", "", "M7b9"],
+    ["1P 3M 5P 7m 11A 13m", "", "7#11b13 7b5b13"],
+    ["1P 3M 5P 7m 13M", "", "7add6 67 7add13"],
+    ["1P 3M 5P 7m 9A 11A", "", "7#9#11 7b5#9 7#9b5"],
+    ["1P 3M 5P 7m 9A 11A 13M", "", "13#9#11"],
+    ["1P 3M 5P 7m 9A 11A 13m", "", "7#9#11b13"],
+    ["1P 3M 5P 7m 9A 13M", "", "13#9"],
+    ["1P 3M 5P 7m 9A 13m", "", "7#9b13"],
+    ["1P 3M 5P 7m 9M 11A", "", "9#11 9+4 9#4"],
+    ["1P 3M 5P 7m 9M 11A 13M", "", "13#11 13+4 13#4"],
+    ["1P 3M 5P 7m 9M 11A 13m", "", "9#11b13 9b5b13"],
+    ["1P 3M 5P 7m 9m 11A", "", "7b9#11 7b5b9 7b9b5"],
+    ["1P 3M 5P 7m 9m 11A 13M", "", "13b9#11"],
+    ["1P 3M 5P 7m 9m 11A 13m", "", "7b9b13#11 7b9#11b13 7b5b9b13"],
+    ["1P 3M 5P 7m 9m 13M", "", "13b9"],
+    ["1P 3M 5P 7m 9m 13m", "", "7b9b13"],
+    ["1P 3M 5P 7m 9m 9A", "", "7b9#9"],
+    ["1P 3M 5P 9M", "", "Madd9 2 add9 add2"],
+    ["1P 3M 5P 9m", "", "Maddb9"],
+    ["1P 3M 5d", "", "Mb5"],
+    ["1P 3M 5d 6M 7m 9M", "", "13b5"],
+    ["1P 3M 5d 7M", "", "M7b5"],
+    ["1P 3M 5d 7M 9M", "", "M9b5"],
+    ["1P 3M 5d 7m", "", "7b5"],
+    ["1P 3M 5d 7m 9M", "", "9b5"],
+    ["1P 3M 7m", "", "7no5"],
+    ["1P 3M 7m 13m", "", "7b13"],
+    ["1P 3M 7m 9M", "", "9no5"],
+    ["1P 3M 7m 9M 13M", "", "13no5"],
+    ["1P 3M 7m 9M 13m", "", "9b13"],
+    ["1P 3m 4P 5P", "", "madd4"],
+    ["1P 3m 5P 6m 7M", "", "mMaj7b6"],
+    ["1P 3m 5P 6m 7M 9M", "", "mMaj9b6"],
+    ["1P 3m 5P 7m 11P", "", "m7add11 m7add4"],
+    ["1P 3m 5P 9M", "", "madd9"],
+    ["1P 3m 5d 6M 7M", "", "o7M7"],
+    ["1P 3m 5d 7M", "", "oM7"],
+    ["1P 3m 6m 7M", "", "mb6M7"],
+    ["1P 3m 6m 7m", "", "m7#5"],
+    ["1P 3m 6m 7m 9M", "", "m9#5"],
+    ["1P 3m 5A 7m 9M 11P", "", "m11A"],
+    ["1P 3m 6m 9m", "", "mb6b9"],
+    ["1P 2M 3m 5d 7m", "", "m9b5"],
+    ["1P 4P 5A 7M", "", "M7#5sus4"],
+    ["1P 4P 5A 7M 9M", "", "M9#5sus4"],
+    ["1P 4P 5A 7m", "", "7#5sus4"],
+    ["1P 4P 5P 7M", "", "M7sus4"],
+    ["1P 4P 5P 7M 9M", "", "M9sus4"],
+    ["1P 4P 5P 7m 9M", "", "9sus4 9sus"],
+    ["1P 4P 5P 7m 9M 13M", "", "13sus4 13sus"],
+    ["1P 4P 5P 7m 9m 13m", "", "7sus4b9b13 7b9b13sus4"],
+    ["1P 4P 7m 10m", "", "4 quartal"],
+    ["1P 5P 7m 9m 11P", "", "11b9"]
+  ];
+  var data_default5 = CHORDS3;
+  var NoChordType3 = {
+    ...EmptyPcset,
+    name: "",
+    quality: "Unknown",
+    intervals: [],
+    aliases: []
+  };
+  var dictionary4 = [];
+  var index5 = {};
+  function add7(intervals, aliases, fullName) {
+    const quality = getQuality3(intervals);
+    const chord2 = {
+      ...get(intervals),
+      name: fullName || "",
+      quality,
+      intervals,
+      aliases
+    };
+    dictionary4.push(chord2);
+    if (chord2.name) {
+      index5[chord2.name] = chord2;
+    }
+    index5[chord2.setNum] = chord2;
+    index5[chord2.chroma] = chord2;
+    chord2.aliases.forEach((alias) => addAlias4(chord2, alias));
+  }
+  function addAlias4(chord2, alias) {
+    index5[alias] = chord2;
+  }
+  function getQuality3(intervals) {
+    const has = (interval7) => intervals.indexOf(interval7) !== -1;
+    return has("5A") ? "Augmented" : has("3M") ? "Major" : has("5d") ? "Diminished" : has("3m") ? "Minor" : "Unknown";
+  }
+  data_default5.forEach(
+    ([ivls, fullName, names2]) => add7(ivls.split(" "), names2.split(" "), fullName)
+  );
+  dictionary4.sort((a, b) => a.setNum - b.setNum);
+
+  // node_modules/@tonaljs/progression/node_modules/@tonaljs/pitch/dist/index.mjs
+  function isNamedPitch7(src) {
+    return src !== null && typeof src === "object" && "name" in src && typeof src.name === "string" ? true : false;
+  }
+  function isPitch7(pitch22) {
+    return pitch22 !== null && typeof pitch22 === "object" && "step" in pitch22 && typeof pitch22.step === "number" && "alt" in pitch22 && typeof pitch22.alt === "number" && !isNaN(pitch22.step) && !isNaN(pitch22.alt) ? true : false;
+  }
+  var FIFTHS7 = [0, 2, 4, -1, 1, 3, 5];
+  var STEPS_TO_OCTS7 = FIFTHS7.map(
+    (fifths) => Math.floor(fifths * 7 / 12)
+  );
+  function coordinates7(pitch22) {
+    const { step, alt, oct, dir = 1 } = pitch22;
+    const f = FIFTHS7[step] + 7 * alt;
+    if (oct === void 0) {
+      return [dir * f];
+    }
+    const o = oct - STEPS_TO_OCTS7[step] - 4 * alt;
+    return [dir * f, dir * o];
+  }
+  var FIFTHS_TO_STEPS4 = [3, 0, 4, 1, 5, 2, 6];
+  function pitch7(coord) {
+    const [f, o, dir] = coord;
+    const step = FIFTHS_TO_STEPS4[unaltered4(f)];
+    const alt = Math.floor((f + 1) / 7);
+    if (o === void 0) {
+      return { step, alt, dir };
+    }
+    const oct = o + 4 * alt + STEPS_TO_OCTS7[step];
+    return { step, alt, oct, dir };
+  }
+  function unaltered4(f) {
+    const i = (f + 1) % 7;
+    return i < 0 ? 7 + i : i;
+  }
+
+  // node_modules/@tonaljs/progression/node_modules/@tonaljs/pitch-interval/dist/index.mjs
+  var fillStr8 = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var NoInterval6 = Object.freeze({
+    empty: true,
+    name: "",
+    num: NaN,
+    q: "",
+    type: "",
+    step: NaN,
+    alt: NaN,
+    dir: NaN,
+    simple: NaN,
+    semitones: NaN,
+    chroma: NaN,
+    coord: [],
+    oct: NaN
+  });
+  var INTERVAL_TONAL_REGEX6 = "([-+]?\\d+)(d{1,4}|m|M|P|A{1,4})";
+  var INTERVAL_SHORTHAND_REGEX6 = "(AA|A|P|M|m|d|dd)([-+]?\\d+)";
+  var REGEX10 = new RegExp(
+    "^" + INTERVAL_TONAL_REGEX6 + "|" + INTERVAL_SHORTHAND_REGEX6 + "$"
+  );
+  function tokenizeInterval6(str) {
+    const m = REGEX10.exec(`${str}`);
+    if (m === null) {
+      return ["", ""];
+    }
+    return m[1] ? [m[1], m[2]] : [m[4], m[3]];
+  }
+  var cache10 = {};
+  function interval6(src) {
+    return typeof src === "string" ? cache10[src] || (cache10[src] = parse9(src)) : isPitch7(src) ? interval6(pitchName8(src)) : isNamedPitch7(src) ? interval6(src.name) : NoInterval6;
+  }
+  var SIZES6 = [0, 2, 4, 5, 7, 9, 11];
+  var TYPES6 = "PMMPPMM";
+  function parse9(str) {
+    const tokens = tokenizeInterval6(str);
+    if (tokens[0] === "") {
+      return NoInterval6;
+    }
+    const num = +tokens[0];
+    const q = tokens[1];
+    const step = (Math.abs(num) - 1) % 7;
+    const t = TYPES6[step];
+    if (t === "M" && q === "P") {
+      return NoInterval6;
+    }
+    const type = t === "M" ? "majorable" : "perfectable";
+    const name = "" + num + q;
+    const dir = num < 0 ? -1 : 1;
+    const simple = num === 8 || num === -8 ? num : dir * (step + 1);
+    const alt = qToAlt6(type, q);
+    const oct = Math.floor((Math.abs(num) - 1) / 7);
+    const semitones = dir * (SIZES6[step] + alt + 12 * oct);
+    const chroma2 = (dir * (SIZES6[step] + alt) % 12 + 12) % 12;
+    const coord = coordinates7({ step, alt, oct, dir });
+    return {
+      empty: false,
+      name,
+      num,
+      q,
+      step,
+      alt,
+      dir,
+      type,
+      simple,
+      semitones,
+      chroma: chroma2,
+      coord,
+      oct
+    };
+  }
+  function coordToInterval4(coord, forceDescending) {
+    const [f, o = 0] = coord;
+    const isDescending = f * 7 + o * 12 < 0;
+    const ivl = forceDescending || isDescending ? [-f, -o, -1] : [f, o, 1];
+    return interval6(pitch7(ivl));
+  }
+  function qToAlt6(type, q) {
+    return q === "M" && type === "majorable" || q === "P" && type === "perfectable" ? 0 : q === "m" && type === "majorable" ? -1 : /^A+$/.test(q) ? q.length : /^d+$/.test(q) ? -1 * (type === "perfectable" ? q.length : q.length + 1) : 0;
+  }
+  function pitchName8(props) {
+    const { step, alt, oct = 0, dir } = props;
+    if (!dir) {
+      return "";
+    }
+    const calcNum = step + 1 + 7 * oct;
+    const num = calcNum === 0 ? step + 1 : calcNum;
+    const d = dir < 0 ? "-" : "";
+    const type = TYPES6[step] === "M" ? "majorable" : "perfectable";
+    const name = d + num + altToQ6(type, alt);
+    return name;
+  }
+  function altToQ6(type, alt) {
+    if (alt === 0) {
+      return type === "majorable" ? "M" : "P";
+    } else if (alt === -1 && type === "majorable") {
+      return "m";
+    } else if (alt > 0) {
+      return fillStr8("A", alt);
+    } else {
+      return fillStr8("d", type === "perfectable" ? alt : alt + 1);
+    }
+  }
+
+  // node_modules/@tonaljs/progression/node_modules/@tonaljs/interval/dist/index.mjs
+  var IQ3 = "P m M m M P d P m M m M".split(" ");
+  var add8 = combinator3((a, b) => [a[0] + b[0], a[1] + b[1]]);
+  var subtract2 = combinator3((a, b) => [a[0] - b[0], a[1] - b[1]]);
+  function combinator3(fn) {
+    return (a, b) => {
+      const coordA = interval6(a).coord;
+      const coordB = interval6(b).coord;
+      if (coordA && coordB) {
+        const coord = fn(coordA, coordB);
+        return coordToInterval4(coord).name;
+      }
+    };
+  }
+
+  // node_modules/@tonaljs/scale/node_modules/@tonaljs/chord-type/dist/index.mjs
+  var CHORDS4 = [
+    // ==Major==
+    ["1P 3M 5P", "major", "M ^  maj"],
+    ["1P 3M 5P 7M", "major seventh", "maj7 \u0394 ma7 M7 Maj7 ^7"],
+    ["1P 3M 5P 7M 9M", "major ninth", "maj9 \u03949 ^9"],
+    ["1P 3M 5P 7M 9M 13M", "major thirteenth", "maj13 Maj13 ^13"],
+    ["1P 3M 5P 6M", "sixth", "6 add6 add13 M6"],
+    ["1P 3M 5P 6M 9M", "sixth added ninth", "6add9 6/9 69 M69"],
+    ["1P 3M 6m 7M", "major seventh flat sixth", "M7b6 ^7b6"],
+    [
+      "1P 3M 5P 7M 11A",
+      "major seventh sharp eleventh",
+      "maj#4 \u0394#4 \u0394#11 M7#11 ^7#11 maj7#11"
+    ],
+    // ==Minor==
+    // '''Normal'''
+    ["1P 3m 5P", "minor", "m min -"],
+    ["1P 3m 5P 7m", "minor seventh", "m7 min7 mi7 -7"],
+    [
+      "1P 3m 5P 7M",
+      "minor/major seventh",
+      "m/ma7 m/maj7 mM7 mMaj7 m/M7 -\u03947 m\u0394 -^7 -maj7"
+    ],
+    ["1P 3m 5P 6M", "minor sixth", "m6 -6"],
+    ["1P 3m 5P 7m 9M", "minor ninth", "m9 -9"],
+    ["1P 3m 5P 7M 9M", "minor/major ninth", "mM9 mMaj9 -^9"],
+    ["1P 3m 5P 7m 9M 11P", "minor eleventh", "m11 -11"],
+    ["1P 3m 5P 7m 9M 13M", "minor thirteenth", "m13 -13"],
+    // '''Diminished'''
+    ["1P 3m 5d", "diminished", "dim \xB0 o"],
+    ["1P 3m 5d 7d", "diminished seventh", "dim7 \xB07 o7"],
+    ["1P 3m 5d 7m", "half-diminished", "m7b5 \xF8 -7b5 h7 h"],
+    // ==Dominant/Seventh==
+    // '''Normal'''
+    ["1P 3M 5P 7m", "dominant seventh", "7 dom"],
+    ["1P 3M 5P 7m 9M", "dominant ninth", "9"],
+    ["1P 3M 5P 7m 9M 13M", "dominant thirteenth", "13"],
+    ["1P 3M 5P 7m 11A", "lydian dominant seventh", "7#11 7#4"],
+    // '''Altered'''
+    ["1P 3M 5P 7m 9m", "dominant flat ninth", "7b9"],
+    ["1P 3M 5P 7m 9A", "dominant sharp ninth", "7#9"],
+    ["1P 3M 7m 9m", "altered", "alt7"],
+    // '''Suspended'''
+    ["1P 4P 5P", "suspended fourth", "sus4 sus"],
+    ["1P 2M 5P", "suspended second", "sus2"],
+    ["1P 4P 5P 7m", "suspended fourth seventh", "7sus4 7sus"],
+    ["1P 5P 7m 9M 11P", "eleventh", "11"],
+    [
+      "1P 4P 5P 7m 9m",
+      "suspended fourth flat ninth",
+      "b9sus phryg 7b9sus 7b9sus4"
+    ],
+    // ==Other==
+    ["1P 5P", "fifth", "5"],
+    ["1P 3M 5A", "augmented", "aug + +5 ^#5"],
+    ["1P 3m 5A", "minor augmented", "m#5 -#5 m+"],
+    ["1P 3M 5A 7M", "augmented seventh", "maj7#5 maj7+5 +maj7 ^7#5"],
+    [
+      "1P 3M 5P 7M 9M 11A",
+      "major sharp eleventh (lydian)",
+      "maj9#11 \u03949#11 ^9#11"
+    ],
+    // ==Legacy==
+    ["1P 2M 4P 5P", "", "sus24 sus4add9"],
+    ["1P 3M 5A 7M 9M", "", "maj9#5 Maj9#5"],
+    ["1P 3M 5A 7m", "", "7#5 +7 7+ 7aug aug7"],
+    ["1P 3M 5A 7m 9A", "", "7#5#9 7#9#5 7alt"],
+    ["1P 3M 5A 7m 9M", "", "9#5 9+"],
+    ["1P 3M 5A 7m 9M 11A", "", "9#5#11"],
+    ["1P 3M 5A 7m 9m", "", "7#5b9 7b9#5"],
+    ["1P 3M 5A 7m 9m 11A", "", "7#5b9#11"],
+    ["1P 3M 5A 9A", "", "+add#9"],
+    ["1P 3M 5A 9M", "", "M#5add9 +add9"],
+    ["1P 3M 5P 6M 11A", "", "M6#11 M6b5 6#11 6b5"],
+    ["1P 3M 5P 6M 7M 9M", "", "M7add13"],
+    ["1P 3M 5P 6M 9M 11A", "", "69#11"],
+    ["1P 3m 5P 6M 9M", "", "m69 -69"],
+    ["1P 3M 5P 6m 7m", "", "7b6"],
+    ["1P 3M 5P 7M 9A 11A", "", "maj7#9#11"],
+    ["1P 3M 5P 7M 9M 11A 13M", "", "M13#11 maj13#11 M13+4 M13#4"],
+    ["1P 3M 5P 7M 9m", "", "M7b9"],
+    ["1P 3M 5P 7m 11A 13m", "", "7#11b13 7b5b13"],
+    ["1P 3M 5P 7m 13M", "", "7add6 67 7add13"],
+    ["1P 3M 5P 7m 9A 11A", "", "7#9#11 7b5#9 7#9b5"],
+    ["1P 3M 5P 7m 9A 11A 13M", "", "13#9#11"],
+    ["1P 3M 5P 7m 9A 11A 13m", "", "7#9#11b13"],
+    ["1P 3M 5P 7m 9A 13M", "", "13#9"],
+    ["1P 3M 5P 7m 9A 13m", "", "7#9b13"],
+    ["1P 3M 5P 7m 9M 11A", "", "9#11 9+4 9#4"],
+    ["1P 3M 5P 7m 9M 11A 13M", "", "13#11 13+4 13#4"],
+    ["1P 3M 5P 7m 9M 11A 13m", "", "9#11b13 9b5b13"],
+    ["1P 3M 5P 7m 9m 11A", "", "7b9#11 7b5b9 7b9b5"],
+    ["1P 3M 5P 7m 9m 11A 13M", "", "13b9#11"],
+    ["1P 3M 5P 7m 9m 11A 13m", "", "7b9b13#11 7b9#11b13 7b5b9b13"],
+    ["1P 3M 5P 7m 9m 13M", "", "13b9"],
+    ["1P 3M 5P 7m 9m 13m", "", "7b9b13"],
+    ["1P 3M 5P 7m 9m 9A", "", "7b9#9"],
+    ["1P 3M 5P 9M", "", "Madd9 2 add9 add2"],
+    ["1P 3M 5P 9m", "", "Maddb9"],
+    ["1P 3M 5d", "", "Mb5"],
+    ["1P 3M 5d 6M 7m 9M", "", "13b5"],
+    ["1P 3M 5d 7M", "", "M7b5"],
+    ["1P 3M 5d 7M 9M", "", "M9b5"],
+    ["1P 3M 5d 7m", "", "7b5"],
+    ["1P 3M 5d 7m 9M", "", "9b5"],
+    ["1P 3M 7m", "", "7no5"],
+    ["1P 3M 7m 13m", "", "7b13"],
+    ["1P 3M 7m 9M", "", "9no5"],
+    ["1P 3M 7m 9M 13M", "", "13no5"],
+    ["1P 3M 7m 9M 13m", "", "9b13"],
+    ["1P 3m 4P 5P", "", "madd4"],
+    ["1P 3m 5P 6m 7M", "", "mMaj7b6"],
+    ["1P 3m 5P 6m 7M 9M", "", "mMaj9b6"],
+    ["1P 3m 5P 7m 11P", "", "m7add11 m7add4"],
+    ["1P 3m 5P 9M", "", "madd9"],
+    ["1P 3m 5d 6M 7M", "", "o7M7"],
+    ["1P 3m 5d 7M", "", "oM7"],
+    ["1P 3m 6m 7M", "", "mb6M7"],
+    ["1P 3m 6m 7m", "", "m7#5"],
+    ["1P 3m 6m 7m 9M", "", "m9#5"],
+    ["1P 3m 5A 7m 9M 11P", "", "m11A"],
+    ["1P 3m 6m 9m", "", "mb6b9"],
+    ["1P 2M 3m 5d 7m", "", "m9b5"],
+    ["1P 4P 5A 7M", "", "M7#5sus4"],
+    ["1P 4P 5A 7M 9M", "", "M9#5sus4"],
+    ["1P 4P 5A 7m", "", "7#5sus4"],
+    ["1P 4P 5P 7M", "", "M7sus4"],
+    ["1P 4P 5P 7M 9M", "", "M9sus4"],
+    ["1P 4P 5P 7m 9M", "", "9sus4 9sus"],
+    ["1P 4P 5P 7m 9M 13M", "", "13sus4 13sus"],
+    ["1P 4P 5P 7m 9m 13m", "", "7sus4b9b13 7b9b13sus4"],
+    ["1P 4P 7m 10m", "", "4 quartal"],
+    ["1P 5P 7m 9m 11P", "", "11b9"]
+  ];
+  var data_default6 = CHORDS4;
+  var NoChordType4 = {
+    ...EmptyPcset,
+    name: "",
+    quality: "Unknown",
+    intervals: [],
+    aliases: []
+  };
+  var dictionary5 = [];
+  var index6 = {};
+  function add9(intervals, aliases, fullName) {
+    const quality = getQuality4(intervals);
+    const chord2 = {
+      ...get(intervals),
+      name: fullName || "",
+      quality,
+      intervals,
+      aliases
+    };
+    dictionary5.push(chord2);
+    if (chord2.name) {
+      index6[chord2.name] = chord2;
+    }
+    index6[chord2.setNum] = chord2;
+    index6[chord2.chroma] = chord2;
+    chord2.aliases.forEach((alias) => addAlias5(chord2, alias));
+  }
+  function addAlias5(chord2, alias) {
+    index6[alias] = chord2;
+  }
+  function getQuality4(intervals) {
+    const has = (interval7) => intervals.indexOf(interval7) !== -1;
+    return has("5A") ? "Augmented" : has("3M") ? "Major" : has("5d") ? "Diminished" : has("3m") ? "Minor" : "Unknown";
+  }
+  data_default6.forEach(
+    ([ivls, fullName, names2]) => add9(ivls.split(" "), names2.split(" "), fullName)
+  );
+  dictionary5.sort((a, b) => a.setNum - b.setNum);
+
+  // src/features/theory/theory.ts
+  var MAJOR = [0, 2, 4, 5, 7, 9, 11];
+  var HARMONIC_MINOR = [0, 2, 3, 5, 7, 8, 11];
+  var MELODIC_MINOR = [0, 2, 3, 5, 7, 9, 11];
+  var FAMILIES = [
+    {
+      id: "major",
+      label: "Major modes",
+      parent: MAJOR,
+      parentName: "major scale",
+      names: ["Ionian (major)", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian (natural minor)", "Locrian"],
+      info: [
+        { char: 'Natural 4th and 7th: the "plain" major sound.', mood: "Bright, resolved, stable.", use: "Pop, folk and classical. Imaj7 over everything.", vamp: [0, 3, 4, 5] },
+        { char: "Natural 6th (\u266E6) over a minor 3rd and \u266D7.", mood: "Minor but warm and hopeful: soul, funk, jazz-rock.", use: 'Groove vamps over i7 \u2013 IV7 ("So What", Santana).', vamp: [0, 3] },
+        { char: "\u266D2, the half step right above the root.", mood: "Dark, tense, Spanish and flamenco flavored.", use: "i \u2013 \u266DII vamps; flamenco and metal riffs.", vamp: [0, 1] },
+        { char: "\u266F4, the raised 4th.", mood: "Bright, floating, dreamy: film-score wonder.", use: "Imaj7 \u2013 II vamp; the \u266F11 colour on IVmaj7.", vamp: [0, 1] },
+        { char: "\u266D7 on an otherwise major scale.", mood: "Bluesy-bright, rock and folk swagger.", use: "I \u2013 \u266DVII \u2013 IV vamps; dominant 7 chords.", vamp: [0, 6, 3] },
+        { char: "\u266D6 (plus \u266D3 and \u266D7): the natural minor sound.", mood: "Sad, serious: standard rock and pop minor.", use: "i \u2013 \u266DVI \u2013 \u266DVII; the relative minor of a major key.", vamp: [0, 5, 6] },
+        { char: "\u266D5 and \u266D2: an unstable diminished tonic.", mood: "Dissonant; rarely used as a home key.", use: "Over m7\u266D5 chords (the ii of a minor ii\u2013V\u2013i).", vamp: [0, 1] }
+      ]
+    },
+    {
+      id: "harm",
+      label: "Harmonic minor modes",
+      parent: HARMONIC_MINOR,
+      parentName: "harmonic minor",
+      names: ["Harmonic minor", "Locrian \u266E6", "Ionian \u266F5", "Dorian \u266F4", "Phrygian dominant", "Lydian \u266F2", "Ultralocrian"],
+      info: [
+        { char: "Raised 7th, leaving an augmented 2nd between \u266D6 and 7.", mood: "Classical drama with a Middle-Eastern tinge.", use: "The V7 \u2013 i cadence in minor keys.", vamp: [0, 3, 4] },
+        { char: "Natural 6th against the \u266D5.", mood: "Dark, but less unstable than plain Locrian.", use: "Over the m7\u266D5 of a minor ii\u2013V\u2013i.", vamp: [0] },
+        { char: "\u266F5 on a major scale.", mood: "Bright with an unsettled lift.", use: "Over maj7\u266F5 (the III+ of harmonic minor).", vamp: [0] },
+        { char: "\u266F4 over a minor 3rd and natural 6th.", mood: "Gypsy / Romanian minor.", use: "Over minor chords with a \u266F11 colour.", vamp: [0] },
+        { char: "\u266D2 with a major 3rd.", mood: "Spanish, flamenco, Middle-Eastern.", use: "Over V7(\u266D9) resolving to a minor i.", vamp: [0, 1] },
+        { char: "\u266F2 (augmented 2nd) together with \u266F4.", mood: "Exotic and shimmering.", use: "Over maj7\u266F11 with a \u266F9 colour.", vamp: [0] },
+        { char: "\u266D\u266D7 (a diminished 7th) on top of \u266D4 and \u266D5.", mood: "Maximum tension.", use: "Over dim7 chords.", vamp: [0] }
+      ]
+    },
+    {
+      id: "mel",
+      label: "Melodic minor modes",
+      parent: MELODIC_MINOR,
+      parentName: "melodic minor",
+      names: ["Melodic minor", "Dorian \u266D2", "Lydian augmented", "Lydian dominant", "Mixolydian \u266D6", "Locrian \u266E2", "Altered"],
+      info: [
+        { char: "Natural 6th and 7th over a minor 3rd.", mood: "Smooth, jazzy minor.", use: "Minor-major tonic: m(maj7).", vamp: [0, 3] },
+        { char: "\u266D2 together with a natural 6th.", mood: "Dark yet smooth.", use: "Over m7(\u266D9) and sus\u266D9 chords.", vamp: [0] },
+        { char: "\u266F4 and \u266F5 on a major scale.", mood: "Floating, ethereal.", use: "Over maj7\u266F5.", vamp: [0] },
+        { char: '\u266F4 with \u266D7: the "overtone" scale.', mood: "Bright dominant sound.", use: "Over 7\u266F11 chords and tritone-sub dominants.", vamp: [0] },
+        { char: "\u266D6 with a major 3rd.", mood: "Major but sombre.", use: "Over 7\u266D13 chords.", vamp: [0] },
+        { char: "Natural 2nd on a Locrian base.", mood: "A smoother half-diminished.", use: "Over m7\u266D5 chords.", vamp: [0] },
+        { char: "\u266D9, \u266F9, \u266D5 and \u266F5: every tension altered.", mood: "Maximum dominant tension.", use: "Over 7alt chords resolving to I.", vamp: [0] }
+      ]
+    },
+    {
+      id: "other",
+      label: "Other scales",
+      parent: MAJOR,
+      parentName: "scale",
+      names: ["Double harmonic major", "Persian", "Hungarian minor", "Neapolitan minor", "Neapolitan major", "Enigmatic"],
+      scales: [
+        [0, 1, 4, 5, 7, 8, 11],
+        [0, 1, 4, 5, 6, 8, 11],
+        [0, 2, 3, 6, 7, 8, 11],
+        [0, 1, 3, 5, 7, 8, 11],
+        [0, 1, 3, 5, 7, 9, 11],
+        [0, 1, 4, 6, 8, 10, 11]
+      ],
+      info: [
+        { char: "\u266D2 and \u266D6 around a major 3rd and 7: two augmented 2nds.", mood: "Byzantine, Arabic, snake-charmer exotic.", use: "Over a major tonic with a \u266DII pull (I \u2013 \u266DII \u2013 I).", vamp: [0, 1] },
+        { char: "Double harmonic with a \u266D5 instead of the 5th.", mood: "Dark, eerie, Middle-Eastern.", use: "Over a major \u266D5 tonic; colour lines over a drone.", vamp: [0, 1] },
+        { char: "Harmonic minor with a \u266F4: augmented 2nds on both sides.", mood: "Gypsy, Eastern European drama.", use: "Over minor and m(maj7) chords with a \u266F11.", vamp: [0, 4] },
+        { char: "Harmonic minor with a \u266D2.", mood: "Dark, operatic, Phrygian minor.", use: "Over i \u2013 \u266DII \u2013 V7 in minor keys.", vamp: [0, 1] },
+        { char: "Melodic minor with a \u266D2.", mood: "Dark but smooth, a little regal.", use: "Over minor tonics with a \u266D9 colour.", vamp: [0, 1] },
+        { char: "\u266D2, 3, then \u266F4 \u266F5 \u266F6 rising whole steps to 7.", mood: "Puzzling and unresolved (Verdi's scala enigmatica).", use: "Melodic colour over a drone rather than chords.", vamp: [0] }
+      ]
+    }
+  ];
+  var shortModeName = (name) => name.replace(/ \(.*\)/, "");
+  var modeSteps = (family, k) => family.scales?.[k] ?? rotate2(family.parent, k);
+  function rotate2(steps2, k) {
+    const base = steps2[k];
+    return steps2.map((_, i) => (steps2[(k + i) % 7] - base + 12) % 12);
+  }
+  var LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
+  var LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
+  var ACCIDENTAL = { "-2": "\u266D\u266D", "-1": "\u266D", "0": "", "1": "\u266F", "2": "\u266F\u266F" };
+  var TONICS = [
+    { name: "C", pc: 0, letter: 0 },
+    { name: "D\u266D", pc: 1, letter: 1 },
+    { name: "D", pc: 2, letter: 1 },
+    { name: "E\u266D", pc: 3, letter: 2 },
+    { name: "E", pc: 4, letter: 2 },
+    { name: "F", pc: 5, letter: 3 },
+    { name: "F\u266F", pc: 6, letter: 3 },
+    { name: "G", pc: 7, letter: 4 },
+    { name: "A\u266D", pc: 8, letter: 5 },
+    { name: "A", pc: 9, letter: 5 },
+    { name: "B\u266D", pc: 10, letter: 6 },
+    { name: "B", pc: 11, letter: 6 }
+  ];
+  function spell(letterIdx, pc, steps2) {
+    return steps2.map((st, d) => {
+      const L = (letterIdx + d) % 7;
+      const target = (pc + st) % 12;
+      const diff = (target - LETTER_PC[L] + 18) % 12 - 6;
+      const acc2 = ACCIDENTAL[String(diff)];
+      return LETTERS[L] + (acc2 !== void 0 ? acc2 : "?");
+    });
+  }
+  var tonicName = (pc) => (TONICS.find((t) => t.pc === pc) ?? TONICS[0]).name;
+  var SEVENTH_TABLE = {
+    maj: { 11: "maj7", 10: "7", 9: "6" },
+    min: { 10: "m7", 11: "m(maj7)", 9: "m6" },
+    dim: { 10: "m7\u266D5", 9: "dim7", 11: "dim(maj7)" },
+    aug: { 11: "maj7\u266F5", 10: "7\u266F5" },
+    other: {}
+  };
+  var EXTENSION_NAMES = {
+    maj7: { "9": "maj9", "\u266D9": "maj7(\u266D9)", "\u266F9": "maj7(\u266F9)", "11": "maj7(11)", "\u266F11": "maj7\u266F11", "13": "maj13", "\u266D13": "maj7(\u266D13)" },
+    "7": { "9": "9", "\u266D9": "7\u266D9", "\u266F9": "7\u266F9", "11": "11", "\u266F11": "7\u266F11", "13": "13", "\u266D13": "7\u266D13" },
+    m7: { "9": "m9", "\u266D9": "m7(\u266D9)", "\u266F9": "m7(\u266F9)", "11": "m11", "\u266F11": "m7(\u266F11)", "13": "m13", "\u266D13": "m7(\u266D13)" }
+  };
+  function extensionName(seventh, ext) {
+    const table = EXTENSION_NAMES[seventh];
+    return table && table[ext] || `${seventh}(${ext})`;
+  }
+  var TRIAD_SUFFIX = { maj: "", min: "m", dim: "dim", aug: "aug", other: "?" };
+  var ODD_TRIADS = {
+    "4,6": { suf: "(\u266D5)", sev: { 11: "maj7\u266D5", 10: "7\u266D5" } },
+    "3,8": { suf: "m(\u266F5)", sev: { 10: "m7\u266F5", 11: "m(maj7\u266F5)" } },
+    "2,7": { suf: "sus2", sev: { 10: "7sus2", 11: "maj7sus2", 9: "6sus2" } },
+    "5,7": { suf: "sus4", sev: { 10: "7sus4", 11: "maj7sus4" } },
+    "2,6": { suf: "sus2(\u266D5)", sev: {} },
+    "4,9": { suf: "6(no5)", sev: {} }
+  };
+  var acc = (diff) => diff < 0 ? "\u266D".repeat(-diff) : "\u266F".repeat(diff);
+  var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
+  function analyseDegree(steps2, names2, d) {
+    const g = (i) => (steps2[(d + i) % 7] - steps2[d] + 12) % 12;
+    const second = g(1), third = g(2), fourth = g(3), fifth = g(4), sixth = g(5), sev = g(6);
+    const tri = third === 4 && fifth === 7 ? "maj" : third === 3 && fifth === 7 ? "min" : third === 3 && fifth === 6 ? "dim" : third === 4 && fifth === 8 ? "aug" : "other";
+    const odd = tri === "other" ? ODD_TRIADS[`${third},${fifth}`] : void 0;
+    const triSuffix = odd?.suf ?? TRIAD_SUFFIX[tri];
+    const seventh = SEVENTH_TABLE[tri][sev] || odd?.sev[sev] || triSuffix;
+    const root = names2[d];
+    const diffMajor = steps2[d] - MAJOR[d];
+    let numeral = ROMAN[d];
+    if (tri === "min" || tri === "dim") numeral = numeral.toLowerCase();
+    const prefix = diffMajor < 0 ? "\u266D".repeat(-diffMajor) : diffMajor > 0 ? "\u266F".repeat(diffMajor) : "";
+    const roman = prefix + numeral + (tri === "dim" ? "\xB0" : tri === "aug" ? "+" : "");
+    const formula = ["R", acc(third - 4) + "3", acc(fifth - 7) + "5", acc(sev - 11) + "7"];
+    const degrees2 = [0, 2, 4, 6].map((o) => (d + o) % 7 + 1);
+    const slots = [null, null, null, null];
+    const sn = names2[(d + 1) % 7];
+    if (second === 1) slots[0] = { label: "\u266D2", note: sn, kids: [{ text: root + "sus\u266D2", dashed: true }, { text: root + extensionName(seventh, "\u266D9"), dashed: true }] };
+    else if (second === 2) slots[0] = { label: "M2", note: sn, kids: [{ text: root + "sus2" }, { text: root + extensionName(seventh, "9") }] };
+    else if (second === 3) slots[0] = { label: "\u266F2", note: sn, kids: [{ text: root + extensionName(seventh, "\u266F9"), dashed: true }] };
+    const fn = names2[(d + 3) % 7];
+    if (fourth === 5) slots[1] = { label: "P4", note: fn, kids: [{ text: root + "sus4" }, { text: root + extensionName(seventh, "11"), dashed: third === 4 }] };
+    else if (fourth === 6) slots[1] = { label: "\u266F4", note: fn, kids: [{ text: root + "sus\u266F4", dashed: true }, { text: root + extensionName(seventh, "\u266F11") }] };
+    const xn = names2[(d + 5) % 7];
+    if (sixth === 9) {
+      const kids = [];
+      if (tri === "maj") kids.push({ text: root + "6" });
+      else if (tri === "min") kids.push({ text: root + "m6" });
+      kids.push({ text: root + extensionName(seventh, "13") });
+      slots[2] = { label: "M6", note: xn, kids };
+    } else if (sixth === 8) slots[2] = { label: "\u266D6", note: xn, kids: [{ text: root + extensionName(seventh, "\u266D13"), dashed: true }] };
+    const vn = names2[(d + 6) % 7];
+    slots[3] = { label: sev === 11 ? "M7" : sev === 10 ? "\u266D7" : "\u266D\u266D7", note: vn, kids: [{ text: root + seventh }] };
+    return { degree: d, root, tri, seventh, roman, formula, degrees: degrees2, slots, triadName: root + triSuffix, seventhName: root + seventh };
+  }
+  function makeKeyContext(tonicPc, familyIndex, modeIndex) {
+    const tonic = TONICS.find((t) => t.pc === tonicPc) ?? TONICS[0];
+    const family = FAMILIES[familyIndex];
+    const steps2 = modeSteps(family, modeIndex);
+    const names2 = spell(tonic.letter, tonic.pc, steps2);
+    const chords2 = [0, 1, 2, 3, 4, 5, 6].map((d) => analyseDegree(steps2, names2, d));
+    const parentPc = family.scales ? tonic.pc : (tonic.pc - family.parent[modeIndex] + 12) % 12;
+    return { tonic, familyIndex, modeIndex, steps: steps2, names: names2, chords: chords2, modeName: shortModeName(family.names[modeIndex]), parentTonic: tonicName(parentPc) };
+  }
+  function degreeLabel(pc, ctx) {
+    const rel = (pc - ctx.tonic.pc + 12) % 12;
+    const S = ctx.steps;
+    let i = S.indexOf(rel);
+    if (i >= 0) return i === 0 ? "R" : String(i + 1);
+    i = S.indexOf((rel + 1) % 12);
+    if (i >= 0) return "\u266D" + (i + 1);
+    i = S.indexOf((rel + 11) % 12);
+    if (i >= 0) return "\u266F" + (i + 1);
+    return "?";
+  }
+  var MODE_LIST = FAMILIES.flatMap(
+    (family) => family.names.map((nm, k) => ({ name: shortModeName(nm), rel: new Set(modeSteps(family, k)), family, k }))
+  );
+
+  // src/features/theory/scales.ts
+  var slugify = (s) => s.toLowerCase().replace(/♮/g, "natural-").replace(/♭/g, "flat-").replace(/♯/g, "sharp-").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  var MODE_PAGES = FAMILIES.flatMap(
+    (fam, familyIndex) => fam.names.map((full, modeIndex) => {
+      const name = shortModeName(full);
+      return { slug: slugify(name === "Ionian" ? "major-ionian" : name === "Aeolian" ? "natural-minor-aeolian" : name), name, familyIndex, modeIndex };
+    })
+  );
+
+  // src/features/theory/keySlug.ts
+  var keySlug = (pc) => {
+    const t = TONICS[(pc % 12 + 12) % 12];
+    return t.name[0].toLowerCase() + (t.name.includes("\u266F") ? "-sharp" : t.name.includes("\u266D") ? "-flat" : "");
+  };
+  var keyName = (pc) => TONICS[(pc % 12 + 12) % 12].name;
+  var scaleHref = (slug, pc, hash = "") => `/theory/scales/${slug}/${keySlug(pc)}${hash}`;
+
+  // scripts/ug-theory/entry.ts
+  var SITE = "https://attunr.app";
+  var LETTER_PC2 = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+  var ascii = (s) => s.replace(/♭/g, "b").replace(/♯/g, "#");
+  var mod12 = (n) => (n % 12 + 12) % 12;
+  var pretty = (s) => s.replace(/#/g, "\u266F").replace(/(?<=[A-G])b|b(?=\d)/g, "\u266D");
+  function notePc(s) {
+    const m = ascii(s.trim()).match(/^([a-g])([#b]*)$/i);
+    if (!m) return null;
+    return mod12(LETTER_PC2[m[1].toLowerCase()] + [...m[2]].reduce((n, c) => n + (c === "#" ? 1 : -1), 0));
+  }
+  function parseChord(sym) {
+    const [body, bass] = ascii(sym.trim()).split("/");
+    const c = chord_default.get(body);
+    if (c.empty || !c.tonic) return null;
+    const root = notePc(c.tonic);
+    if (root === null) return null;
+    const names2 = [...c.notes];
+    const bassPc = bass ? notePc(bass) : null;
+    if (bass && bassPc !== null && !names2.some((n) => notePc(n) === bassPc)) names2.push(bass);
+    const halfDim = c.type === "half-diminished";
+    const minor = c.quality === "Minor" || halfDim;
+    const dim = c.quality === "Diminished" && !halfDim;
+    let suffix = body.slice(c.tonic.length);
+    if (c.quality === "Minor") suffix = suffix.replace(/^(m(?!aj)|min|-)/, "");
+    if (halfDim) suffix = "\xF87";
+    if (dim) suffix = suffix.replace(/^(dim|°|o)/, "");
+    return { sym, root, pcs: names2.map((n) => notePc(n)).filter((p) => p !== null), names: names2.map(pretty), minor, dim, suffix: pretty(suffix) };
+  }
+  var rootPc = (sym) => parseChord(sym)?.root ?? null;
+  var ctxOf = (k) => makeKeyContext(k.pc, 0, k.minor ? 5 : 0);
+  var keyLabel = (k) => `${keyName(k.pc)} ${k.minor ? "minor" : "major"}`;
+  var keyLabelOf = (k) => keyLabel(k);
+  var SHARP_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  var FLAT_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+  var FLAT_MAJORS = /* @__PURE__ */ new Set([5, 10, 3, 8, 1, 6]);
+  function transposeChord(sym, semis, key) {
+    if (!mod12(semis)) return sym;
+    const flats = key ? FLAT_MAJORS.has(mod12(key.pc + (key.minor ? 3 : 0))) : false;
+    const names2 = flats ? FLAT_NAMES : SHARP_NAMES;
+    const move = (note3) => {
+      const pc = notePc(note3);
+      return pc === null ? note3 : names2[mod12(pc + semis)];
+    };
+    const m = sym.match(/^([A-G][#b♯♭]?)(.*?)(?:\/([A-G][#b♯♭]?))?$/);
+    if (!m) return sym;
+    return move(m[1]) + m[2] + (m[3] ? "/" + move(m[3]) : "");
+  }
+  function parseKey(s) {
+    const m = ascii(String(s ?? "").trim()).match(/^([a-g][#b]?)\s*(m|min|minor|maj|major)?$/i);
+    if (!m) return null;
+    const pc = notePc(m[1]);
+    return pc === null ? null : { pc, minor: !!m[2] && /^m(in(or)?)?$/i.test(m[2]) };
+  }
+  function keyScore(k, chords2) {
+    const ctx = ctxOf(k);
+    const scale = new Set(ctx.steps.map((s) => mod12(k.pc + s)));
+    const isTonic = (c) => !!c && c.root === k.pc && c.minor === k.minor;
+    let score = chords2.filter((c) => c.pcs.every((p) => scale.has(p))).length;
+    score += chords2.filter((c) => isTonic(c)).length * 0.5;
+    if (isTonic(chords2[0])) score += 2;
+    if (isTonic(chords2[chords2.length - 1])) score += 2;
+    return score;
+  }
+  function guessKey(chords2) {
+    if (!chords2.length) return null;
+    let best = null;
+    let bestScore = -1;
+    for (let pc = 0; pc < 12; pc++)
+      for (const minor of [false, true]) {
+        const s = keyScore({ pc, minor }, chords2);
+        if (s > bestScore) [best, bestScore] = [{ pc, minor }, s];
+      }
+    return best;
+  }
+  var NUMERALS = ["I", "\u266DII", "II", "\u266DIII", "III", "IV", "\u266FIV", "V", "\u266DVI", "VI", "\u266DVII", "VII"];
+  function chordInKey(c, k, ctx) {
+    const num = NUMERALS[mod12(c.root - k.pc)];
+    const roman = (c.minor || c.dim ? num.toLowerCase() : num) + (c.dim ? "\xB0" : "") + c.suffix;
+    const scale = new Set(ctx.steps.map((s) => mod12(k.pc + s)));
+    const major = makeKeyContext(k.pc, 0, 0);
+    const notes = c.names.map((name, i) => {
+      const d = degreeLabel(c.pcs[i], major);
+      return { name, degree: d === "R" ? "1" : d };
+    });
+    return { roman, notes, outside: c.names.filter((_, i) => !scale.has(c.pcs[i])) };
+  }
+  function numberChords(syms, key) {
+    const ctx = ctxOf(key);
+    const out = {};
+    for (const sym of new Set(syms)) {
+      const c = parseChord(sym);
+      if (!c) continue;
+      const r = chordInKey(c, key, ctx);
+      out[sym] = { roman: r.roman, inKey: r.outside.length === 0 };
+    }
+    return out;
+  }
+  var modeTitle = (fi, k) => {
+    const n = shortModeName(FAMILIES[fi].names[k]);
+    return n === "Ionian" ? "major (Ionian)" : n === "Aeolian" ? "natural minor (Aeolian)" : n;
+  };
+  function scalesFrom(tonic, chords2) {
+    const pcs = /* @__PURE__ */ new Map();
+    chords2.forEach((c) => c.pcs.forEach((p, i) => pcs.has(p) || pcs.set(p, c.names[i])));
+    return MODE_PAGES.map((m) => {
+      const ctx = makeKeyContext(tonic, m.familyIndex, m.modeIndex);
+      const scale = new Set(ctx.steps.map((s) => mod12(tonic + s)));
+      return {
+        name: `${keyName(tonic)} ${modeTitle(m.familyIndex, m.modeIndex)}`,
+        href: SITE + scaleHref(m.slug, tonic),
+        outside: [...pcs].filter(([p]) => !scale.has(p)).map(([, n]) => n)
+      };
+    }).sort((a, b) => a.outside.length - b.outside.length);
+  }
+  var STANDARD = [4, 9, 2, 7, 11, 4];
+  function tuningShift(tuning) {
+    const notes = String(tuning ?? "").trim().split(/\s+/).filter(Boolean);
+    if (!notes.length) return 0;
+    if (notes.length !== 6) return null;
+    const pcs = notes.map(rootPc);
+    if (pcs.some((p) => p === null)) return null;
+    const moves = new Set(pcs.slice(1).map((p, i) => mod12(p - STANDARD[i + 1])));
+    if (moves.size !== 1) return null;
+    const m = [...moves][0];
+    return m > 6 ? m - 12 : m;
+  }
+  function analyse(input) {
+    const capo = Math.max(0, Math.round(input.capo ?? 0));
+    const tune = tuningShift(input.tuning);
+    const move = capo + (tune ?? 0);
+    const parsed = input.chords.map((s) => ({ s, c: parseChord(s) }));
+    const chords2 = parsed.flatMap((p) => p.c ? [p.c] : []);
+    const unread = [...new Set(parsed.filter((p) => !p.c).map((p) => p.s))];
+    const ug = parseKey(input.tonality);
+    let shapes = null;
+    let keyFrom = "none";
+    if (ug) {
+      const under = { pc: mod12(ug.pc - move), minor: ug.minor };
+      if (mod12(move) && chords2.length && keyScore(ug, chords2) > keyScore(under, chords2)) [shapes, keyFrom] = [ug, "ug-shapes"];
+      else [shapes, keyFrom] = [under, "ug"];
+    } else {
+      shapes = guessKey(chords2);
+      if (shapes) keyFrom = "guess";
+    }
+    const named = (k) => ({ name: keyLabel(k), pc: k.pc, minor: k.minor });
+    if (!shapes) return { shapes: null, sounding: null, tuningShift: tune, keyFrom, chords: [], unread, fits: [], closest: [], pentatonic: null };
+    const ctx = ctxOf(shapes);
+    const counts = /* @__PURE__ */ new Map();
+    for (const c of chords2) counts.set(c.sym, (counts.get(c.sym) ?? 0) + 1);
+    const firsts = [...new Map(chords2.map((c) => [c.sym, c])).values()];
+    const all6 = scalesFrom(shapes.pc, firsts);
+    const fits = all6.filter((s) => !s.outside.length);
+    const pent = shapes.minor ? "minor-pentatonic" : "major-pentatonic";
+    return {
+      shapes: named(shapes),
+      sounding: mod12(move) ? named({ pc: mod12(shapes.pc + move), minor: shapes.minor }) : null,
+      tuningShift: tune,
+      keyFrom,
+      chords: firsts.map((c) => ({ sym: c.sym, count: counts.get(c.sym) ?? 0, ...chordInKey(c, shapes, ctx) })),
+      unread,
+      fits,
+      closest: fits.length ? [] : all6.slice(0, 2),
+      pentatonic: { name: `${keyName(shapes.pc)} ${shapes.minor ? "minor" : "major"} pentatonic`, href: SITE + scaleHref(pent, shapes.pc), outside: [] }
+    };
+  }
+  function findShift(written, shown, prefer = 0) {
+    const roots = (syms) => syms.map(rootPc).filter((p) => p !== null);
+    const w = roots(written);
+    const s = roots(shown);
+    if (!s.length) return prefer;
+    const fits = (k) => {
+      const moved = s.map((p) => mod12(p - k));
+      for (let i = 0; i + moved.length <= w.length; i++) if (moved.every((p, j) => w[i + j] === p)) return true;
+      return false;
+    };
+    for (const k of [.../* @__PURE__ */ new Set([mod12(prefer), 0, ...Array.from({ length: 12 }, (_, i) => i)])]) if (fits(k)) return k;
+    return null;
+  }
+  return __toCommonJS(entry_exports);
+})();

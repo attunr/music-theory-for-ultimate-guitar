@@ -1,0 +1,43 @@
+# Music theory for Ultimate Guitar
+
+A free Chrome extension, from [attunr](https://attunr.app), for Ultimate Guitar chords pages. It adds a bar at the bottom right:
+
+- **Theory**: the key (with capo and tuning), each chord's number in the key, and the scales that fit every chord, with links to attunr.app.
+- **Reader view**: the tab drawn again from the page's own data, in bigger text, with the chord numbers above the chords, Transpose and Text size.
+- **Autoscroll**, with a speed you set.
+
+It runs only on Ultimate Guitar tab pages (`https://tabs.ultimate-guitar.com/tab/*`), so Chrome won't load it anywhere else. It asks for no permissions, stores nothing but its own settings (in the page's localStorage under `mk-overlay`), and sends nothing anywhere.
+
+## Install
+
+1. Download `music-theory-for-ultimate-guitar.zip` from the [latest release](https://github.com/ppciesiolkiewicz/music-theory-for-ultimate-guitar/releases/latest) and unzip it.
+2. Go to `chrome://extensions` and turn on **Developer mode**, top right.
+3. Press **Load unpacked** and pick the `music-theory-for-ultimate-guitar` folder.
+4. Open a chords page on Ultimate Guitar. The **Theory** button is at the bottom right.
+
+It works in Chrome and other Chromium browsers, such as Edge and Brave.
+
+## Check the download
+
+Each release zip is built by GitHub Actions from the tagged commit, never uploaded by hand, and carries a signed [artifact attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations). To check that your zip is the one this repo built:
+
+```
+gh attestation verify music-theory-for-ultimate-guitar.zip --repo ppciesiolkiewicz/music-theory-for-ultimate-guitar
+```
+
+Or compare its SHA-256 with the `.sha256` file in the release: `shasum -a 256 music-theory-for-ultimate-guitar.zip`.
+
+## Disclaimer
+
+The extension is free, MIT licensed and provided "as is", without warranty. You install it at your own risk, and to the fullest extent the law allows, attunr isn't liable for any loss from using it. This doesn't remove your rights under the Australian Consumer Law. The code is plain, readable JavaScript in `extension/`, so you can read it first. Only download it from this repo's releases.
+
+The key and numbers are worked out from each tab, so they can be wrong. attunr isn't connected with Ultimate Guitar, a trademark of its owner.
+
+## Releasing (for the maintainer)
+
+`extension/theory.js` and `extension/overlay.js` aren't edited here. They're built from the attunr app's code (`npm run ug-theory` in musickit), which writes them into `extension/`. Then:
+
+1. Raise `version` in `extension/manifest.json`.
+2. Commit, then tag and push: `git tag v1.0.1 && git push origin main v1.0.1`.
+
+The Release workflow checks the tag matches the manifest, zips `extension/` with the licence, attests it and publishes the release.
