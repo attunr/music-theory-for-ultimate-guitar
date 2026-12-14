@@ -3,9 +3,10 @@
 A free Chrome extension, from [attunr](https://attunr.app), that works on Ultimate Guitar chords pages. It adds a bar at the bottom right:
 
 - **Theory**: the key (with capo and tuning), each chord's number in the key, and the scales that fit every chord, with links to attunr.app.
-- **Reader view**: the tab drawn again from the page's own data, in bigger text, with the chord numbers above the chords, Transpose and Text size. Columns sets 1, 2 or 3 columns, and Chords in the lyrics puts each chord in the lyric line, so more of the song fits on the screen.
+- **Reader view**: the tab drawn again from the page's own data, in bigger text, with the chord numbers above the chords, Transpose and Text size. Columns sets 1, 2 or 3 columns, and Chords in the lyrics puts each chord in the lyric line, so more of the song fits on the screen. Point at a chord, or tap it, to see its number in the key and its notes with theirs.
 - **Autoscroll**, with a speed you set.
-- **Theme**: Auto (follows your system), Light or Dark, for the Theory panel and Reader view.
+- **Metronome**: a click on every beat, from 40 to 220 bpm.
+- **Theme**: Auto (follows your system), Light or Dark, set in Reader view, for the Theory panel and Reader view.
 - **Note names**: on an official or Pro tab, the names of the notes as UG's player plays them, above the playback line. They stay on the score, so you can read back what was played.
 
 It runs only on Ultimate Guitar tab pages (`https://tabs.ultimate-guitar.com/tab/*`), so Chrome won't load it anywhere else. It asks for no permissions, stores nothing but its own settings (in the page's localStorage under `mk-overlay`), and sends nothing anywhere.

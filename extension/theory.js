@@ -2865,7 +2865,7 @@ var MusickitTheory = (() => {
       const c = parseChord(sym);
       if (!c) continue;
       const r = chordInKey(c, key, ctx);
-      out[sym] = { roman: r.roman, inKey: r.outside.length === 0 };
+      out[sym] = { roman: r.roman, inKey: r.outside.length === 0, notes: r.notes, outside: r.outside };
     }
     return out;
   }
