@@ -10,7 +10,7 @@ It runs only on Ultimate Guitar tab pages (`https://tabs.ultimate-guitar.com/tab
 
 ## Install
 
-1. Download `music-theory-for-ultimate-guitar.zip` from the [latest release](https://github.com/ppciesiolkiewicz/music-theory-for-ultimate-guitar/releases/latest) and unzip it.
+1. Download `music-theory-for-ultimate-guitar.zip` from the [latest release](https://github.com/attunr/music-theory-for-ultimate-guitar/releases/latest) and unzip it.
 2. Go to `chrome://extensions` and turn on **Developer mode**, top right.
 3. Press **Load unpacked** and pick the `music-theory-for-ultimate-guitar` folder.
 4. Open a chords page on Ultimate Guitar. The **Theory** button is at the bottom right.
@@ -22,7 +22,7 @@ It works in Chrome and other Chromium browsers, such as Edge and Brave.
 Each release zip is built by GitHub Actions from the tagged commit, never uploaded by hand, and carries a signed [artifact attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations). To check that your zip is the one this repo built:
 
 ```
-gh attestation verify music-theory-for-ultimate-guitar.zip --repo ppciesiolkiewicz/music-theory-for-ultimate-guitar
+gh attestation verify music-theory-for-ultimate-guitar.zip --repo attunr/music-theory-for-ultimate-guitar
 ```
 
 Or compare its SHA-256 with the `.sha256` file in the release: `shasum -a 256 music-theory-for-ultimate-guitar.zip`.
