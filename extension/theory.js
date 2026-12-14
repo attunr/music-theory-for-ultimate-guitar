@@ -22,6 +22,9 @@ var MusickitTheory = (() => {
   // scripts/ug-theory/entry.ts
   var entry_exports = {};
   __export(entry_exports, {
+    DRUMS: () => DRUMS,
+    DRUM_LANE_IDS: () => DRUM_LANE_IDS,
+    GROOVES: () => GROOVES,
     analyse: () => analyse,
     findShift: () => findShift,
     keyLabelOf: () => keyLabelOf,
@@ -2640,6 +2643,7 @@ var MusickitTheory = (() => {
   var LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
   var LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
   var ACCIDENTAL = { "-2": "\u266D\u266D", "-1": "\u266D", "0": "", "1": "\u266F", "2": "\u266F\u266F" };
+  var DEFAULT_KEY_PC = 4;
   var TONICS = [
     { name: "C", pc: 0, letter: 0 },
     { name: "D\u266D", pc: 1, letter: 1 },
@@ -2766,6 +2770,204 @@ var MusickitTheory = (() => {
   };
   var keyName = (pc) => TONICS[(pc % 12 + 12) % 12].name;
   var scaleHref = (slug, pc, hash = "") => `/theory/scales/${slug}/${keySlug(pc)}${hash}`;
+
+  // src/features/instruments/sequencer/pattern.ts
+  var DRUM_PRESETS = [
+    { id: "rock", name: "Rock", rows: ["X...x...X...x...", "....X.......X...", "................", "x.x.x.x.x.x.x.x.", "................", "................"] },
+    { id: "four", name: "Four on the floor", rows: ["X...X...X...X...", "................", "....x.......x...", "..x...x...x...x.", "..x...x...x...x.", "................"] },
+    { id: "hiphop", name: "Hip-hop", rows: ["X.....x...x.....", "....X.......X...", "................", "x.x.x.x.x.x.x.xx", "..............x.", "..............x."] },
+    { id: "shuffle", name: "Eighth groove", rows: ["X..x..x...x.x...", "....X.......X...", "................", "xxxxxxxxxxxxxxxx", "................", "................"] },
+    { id: "halftime", name: "Half-time", rows: ["X.........x.....", "........X.......", "................", "x.x.x.x.x.x.x.x.", "..............x.", "................"] },
+    { id: "empty", name: "Empty", rows: ["................", "................", "................", "................", "................", "................"] }
+  ];
+  var BASS_PRESETS = [
+    { id: "root", name: "Root pulse", rows: ["x.x.x.x.x.x.x.x.", "................", "................", "................", "................", "................", "................", "................"] },
+    { id: "walk", name: "Walk", rows: ["x...............", "........x.......", "....x...........", "............x...", "................", "................", "................", "................"] },
+    { id: "octave", name: "Octaves", rows: ["x...x...x...x...", "................", "................", "................", "................", "..x...x...x...x.", "................", "................"] },
+    { id: "offbeat", name: "Offbeat", rows: ["..x...x...x...x.", "................", "................", "................", "................", "................", "................", "................"] },
+    { id: "syncop", name: "Syncopated", rows: ["x..x....x.......", "................", "...........x....", "......x.........", "..............x.", "................", "................", "................"] },
+    { id: "empty", name: "Empty", rows: ["................", "................", "................", "................", "................", "................", "................", "................"] }
+  ];
+
+  // src/features/instruments/sequencer/sequencer.ts
+  var env = (ctx, out, t, peak, decay) => {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(peak, t);
+    g.gain.exponentialRampToValueAtTime(5e-4, t + decay);
+    g.connect(out);
+    return g;
+  };
+  var noiseSrc = (ctx, buf, t, dur) => {
+    const s = ctx.createBufferSource();
+    s.buffer = buf;
+    s.start(t, Math.random() * 0.2, dur);
+    return s;
+  };
+  var filt = (ctx, type, f, q = 0.7) => {
+    const b = ctx.createBiquadFilter();
+    b.type = type;
+    b.frequency.value = f;
+    b.Q.value = q;
+    return b;
+  };
+  var tone = (ctx, type, f0, f1, t, dur, to) => {
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.5);
+    o.connect(to);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  };
+  var DRUMS = {
+    id: "drums",
+    name: "Drum machine",
+    lanes: [
+      { id: "kick", label: "Kick" },
+      { id: "snare", label: "Snare" },
+      { id: "clap", label: "Clap" },
+      { id: "hat", label: "Hat" },
+      { id: "open", label: "Open hat" },
+      { id: "tom", label: "Tom" }
+    ],
+    presets: DRUM_PRESETS,
+    trigger(ctx, out, lane, t, v, noise) {
+      switch (lane) {
+        case 0: {
+          tone(ctx, "sine", 160, 42, t, 0.38, env(ctx, out, t, 1 * v, 0.4));
+          break;
+        }
+        case 1: {
+          const g = env(ctx, out, t, 0.7 * v, 0.2);
+          const hp = filt(ctx, "highpass", 1200);
+          noiseSrc(ctx, noise, t, 0.25).connect(hp);
+          hp.connect(g);
+          tone(ctx, "triangle", 220, 160, t, 0.12, env(ctx, out, t, 0.5 * v, 0.12));
+          break;
+        }
+        case 2: {
+          for (const d of [0, 0.011, 0.024]) {
+            const g = env(ctx, out, t + d, 0.5 * v, d === 0.024 ? 0.16 : 0.02);
+            const bp = filt(ctx, "bandpass", 1500, 1.2);
+            noiseSrc(ctx, noise, t + d, 0.2).connect(bp);
+            bp.connect(g);
+          }
+          break;
+        }
+        case 3:
+        case 4: {
+          const g = env(ctx, out, t, 0.35 * v, lane === 3 ? 0.05 : 0.28);
+          const hp = filt(ctx, "highpass", 7e3);
+          noiseSrc(ctx, noise, t, 0.35).connect(hp);
+          hp.connect(g);
+          break;
+        }
+        default:
+          tone(ctx, "sine", 210, 95, t, 0.3, env(ctx, out, t, 0.8 * v, 0.3));
+      }
+    }
+  };
+  var BASS_SEMIS = [0, 3, 5, 7, 10, 12, 15, 17];
+  var BASS_DEGREE = { 0: 0, 3: 2, 5: 3, 7: 4, 10: 6 };
+  var NOTE_NAMES = ["C", "C\u266F", "D", "E\u266D", "E", "F", "F\u266F", "G", "A\u266D", "A", "B\u266D", "B"];
+  var DEFAULT_KEY = DEFAULT_KEY_PC;
+  var bassRootMidi = (key) => {
+    const k = (Math.round(key) % 12 + 12) % 12;
+    return k >= 4 ? 24 + k : 36 + k;
+  };
+  var bassLanes = (key) => {
+    const root = bassRootMidi(key);
+    return BASS_SEMIS.map((s, i) => ({ id: `n${i}`, label: NOTE_NAMES[(root + s) % 12] + Math.floor((root + s) / 12 - 1), degree: BASS_DEGREE[s % 12] })).reverse();
+  };
+  var BASS = {
+    id: "bass",
+    name: "Bass synth",
+    lanes: bassLanes(DEFAULT_KEY),
+    lanesIn: bassLanes,
+    presets: BASS_PRESETS.map((p) => ({ ...p, rows: [...p.rows].reverse() })),
+    trigger(ctx, out, lane, t, v, _noise, key) {
+      const semis = BASS_SEMIS[BASS_SEMIS.length - 1 - lane];
+      const f = 440 * 2 ** ((bassRootMidi(key) + semis - 69) / 12);
+      const lp = filt(ctx, "lowpass", 700, 4);
+      lp.frequency.setValueAtTime(1400, t);
+      lp.frequency.exponentialRampToValueAtTime(260, t + 0.2);
+      lp.connect(env(ctx, out, t, 0.5 * v, 0.24));
+      tone(ctx, "sawtooth", f, f, t, 0.22, lp);
+    }
+  };
+
+  // src/features/instruments/sequencer/grooves.ts
+  var DRUM_LANE_IDS = ["kick", "snare", "clap", "hat", "open", "tom"];
+  var hits = (spec) => spec.map(([at, len, note3, vel]) => ({ at, len, note: note3, ...vel !== void 0 && { vel } }));
+  var GROOVES = [
+    {
+      id: "pop",
+      name: "Pop",
+      bpm: 100,
+      swing: 0,
+      drums: { kick: "x.......x.x.....", snare: "....X.......X...", hat: "x.x.x.x.x.x.x.x." },
+      bass: hits([[0, 6, "R"], [6, 2, "R", 0.6], [8, 6, "R"], [14, 2, "5", 0.6]])
+    },
+    {
+      id: "rock",
+      name: "Rock",
+      bpm: 112,
+      swing: 0,
+      drums: { kick: "x.....x.x.x.....", snare: "....X.......X...", hat: "x.x.x.x.x.x.x.x." },
+      bass: hits([[0, 2, "R", 0.9], [2, 2, "R", 0.6], [4, 2, "R", 0.8], [6, 2, "R", 0.6], [8, 2, "R", 0.9], [10, 2, "R", 0.6], [12, 2, "R", 0.8], [14, 2, "R", 0.6]])
+    },
+    {
+      id: "ballad",
+      name: "Ballad",
+      bpm: 72,
+      swing: 0,
+      drums: { kick: "x.......x.......", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x." },
+      bass: hits([[0, 8, "R"], [8, 8, "5", 0.7]])
+    },
+    {
+      id: "swing",
+      name: "Swing",
+      bpm: 140,
+      swing: 1,
+      // the ride's "spang-a-lang" on the hat, a feathered kick, the hat's foot on 2 and 4 on the clap lane, softly
+      drums: { hat: "X...x.x.X...x.x.", kick: "o...o...o...o...", clap: "....o.......o..." },
+      bass: hits([[0, 4, "R"], [4, 4, "3", 0.7], [8, 4, "5", 0.75], [12, 4, "A", 0.7]])
+    },
+    {
+      id: "shuffle",
+      name: "Blues shuffle",
+      bpm: 96,
+      swing: 1,
+      drums: { kick: "x.......x.......", snare: "....X.......X...", hat: "x.x.x.x.x.x.x.x." },
+      // the boogie line: R 3 5 6 ♭7 6 5 3
+      bass: hits([[0, 2, "R"], [2, 2, "3", 0.6], [4, 2, "5", 0.75], [6, 2, "6", 0.6], [8, 2, "b7", 0.75], [10, 2, "6", 0.6], [12, 2, "5", 0.75], [14, 2, "3", 0.6]])
+    },
+    {
+      id: "bossa",
+      name: "Bossa nova",
+      bpm: 120,
+      swing: 0,
+      drums: { kick: "x..x....x..x....", clap: "x..x..x...x..x..", hat: "oooooooooooooooo" },
+      bass: hits([[0, 6, "R"], [6, 2, "5", 0.6], [8, 6, "5", 0.75], [14, 2, "R", 0.6]])
+    },
+    {
+      id: "funk",
+      name: "Funk",
+      bpm: 98,
+      swing: 0,
+      drums: { kick: "x.x....x..x.....", snare: "....X..o.o..X..o", hat: "xoxoxoxoxoxoxoxo" },
+      bass: hits([[0, 2, "R"], [3, 1, "R", 0.6], [6, 1, "8", 0.7], [7, 1, "R", 0.6], [10, 2, "b7", 0.7], [12, 1, "R", 0.75], [14, 1, "5", 0.6], [15, 1, "8", 0.65]])
+    },
+    {
+      id: "reggae",
+      name: "Reggae",
+      bpm: 76,
+      swing: 0,
+      // the one drop: kick and snare together on 3, nothing on 1
+      drums: { kick: "........X.......", clap: "........x.......", hat: "x.x.x.x.x.x.x.x." },
+      bass: hits([[0, 4, "R"], [6, 2, "R", 0.6], [8, 2, "5", 0.75], [10, 4, "8", 0.65]])
+    }
+  ];
 
   // scripts/ug-theory/entry.ts
   var SITE = "https://attunr.app";
