@@ -7,6 +7,12 @@
   "content_scripts": [
     {
       "matches": ["https://tabs.ultimate-guitar.com/tab/*"],
+      "js": ["early.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://tabs.ultimate-guitar.com/tab/*"],
       "js": ["theory.js", "overlay.js"],
       "world": "MAIN",
       "run_at": "document_idle"
