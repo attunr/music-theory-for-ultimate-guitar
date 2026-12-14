@@ -1,6 +1,6 @@
-# Music theory for Ultimate Guitar
+# attunr – Guitar Tab Theory
 
-A free Chrome extension, from [attunr](https://attunr.app), for Ultimate Guitar chords pages. It adds a bar at the bottom right:
+A free Chrome extension, from [attunr](https://attunr.app), that works on Ultimate Guitar chords pages. It adds a bar at the bottom right:
 
 - **Theory**: the key (with capo and tuning), each chord's number in the key, and the scales that fit every chord, with links to attunr.app.
 - **Reader view**: the tab drawn again from the page's own data, in bigger text, with the chord numbers above the chords, Transpose and Text size.
