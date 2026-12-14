@@ -25,6 +25,7 @@ var MusickitTheory = (() => {
     analyse: () => analyse,
     findShift: () => findShift,
     keyLabelOf: () => keyLabelOf,
+    noteName: () => noteName,
     notePc: () => notePc,
     numberChords: () => numberChords,
     parseChord: () => parseChord,
@@ -230,8 +231,8 @@ var MusickitTheory = (() => {
   }
   var mod = (n, m) => (n % m + m) % m;
   var SEMI = [0, 2, 4, 5, 7, 9, 11];
-  function parse2(noteName) {
-    const tokens = tokenizeNote(noteName);
+  function parse2(noteName2) {
+    const tokens = tokenizeNote(noteName2);
     if (tokens[0] === "" || tokens[3] !== "") {
       return NoNote;
     }
@@ -275,8 +276,8 @@ var MusickitTheory = (() => {
   }
 
   // node_modules/@tonaljs/pitch-distance/dist/index.mjs
-  function transpose(noteName, intervalName) {
-    const note3 = note(noteName);
+  function transpose(noteName2, intervalName) {
+    const note3 = note(noteName2);
     const intervalCoord = Array.isArray(intervalName) ? intervalName : interval(intervalName).coord;
     if (note3.empty || !intervalCoord || intervalCoord.length < 2) {
       return "";
@@ -738,7 +739,7 @@ var MusickitTheory = (() => {
   function findMatches(notes, weight, options) {
     const tonic = notes[0];
     const tonicChroma = note(tonic).chroma;
-    const noteName = namedSet(notes);
+    const noteName2 = namedSet(notes);
     const allModes = modes(notes, false);
     const found = [];
     allModes.forEach((mode, index7) => {
@@ -751,7 +752,7 @@ var MusickitTheory = (() => {
       });
       chordTypes.forEach((chordType2) => {
         const chordName = chordType2.aliases[0];
-        const baseNote = noteName(index7);
+        const baseNote = noteName2(index7);
         const isInversion = index7 !== tonicChroma;
         if (isInversion) {
           found.push({
@@ -920,8 +921,8 @@ var MusickitTheory = (() => {
   }
   var mod2 = (n, m) => (n % m + m) % m;
   var SEMI2 = [0, 2, 4, 5, 7, 9, 11];
-  function parse5(noteName) {
-    const tokens = tokenizeNote2(noteName);
+  function parse5(noteName2) {
+    const tokens = tokenizeNote2(noteName2);
     if (tokens[0] === "" || tokens[3] !== "") {
       return NoNote2;
     }
@@ -965,8 +966,8 @@ var MusickitTheory = (() => {
   }
 
   // node_modules/@tonaljs/core/node_modules/@tonaljs/pitch-distance/dist/index.mjs
-  function transpose2(noteName, intervalName) {
-    const note3 = note2(noteName);
+  function transpose2(noteName2, intervalName) {
+    const note3 = note2(noteName2);
     const intervalCoord = Array.isArray(intervalName) ? intervalName : interval3(intervalName).coord;
     if (note3.empty || !intervalCoord || intervalCoord.length < 2) {
       return "";
@@ -2813,6 +2814,10 @@ var MusickitTheory = (() => {
     const m = sym.match(/^([A-G][#b♯♭]?)(.*?)(?:\/([A-G][#b♯♭]?))?$/);
     if (!m) return sym;
     return move(m[1]) + m[2] + (m[3] ? "/" + move(m[3]) : "");
+  }
+  function noteName(midi, key) {
+    const flats = key ? FLAT_MAJORS.has(mod12(key.pc + (key.minor ? 3 : 0))) : false;
+    return (flats ? FLAT_NAMES : SHARP_NAMES)[mod12(midi)];
   }
   function parseKey(s) {
     const m = ascii(String(s ?? "").trim()).match(/^([a-g][#b]?)\s*(m|min|minor|maj|major)?$/i);
