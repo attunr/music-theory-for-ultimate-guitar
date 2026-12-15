@@ -19,7 +19,8 @@
   prefs.size ??= DEFAULT_SIZE;
   prefs.speed ??= 3;
   prefs.theme ??= "auto"; // "auto" follows the system; "light" or "dark" holds it
-  prefs.inline ??= false; // Reader view: each chord line folded into the lyric line under it
+  prefs.twoRows ??= false; // Reader view: lyric lines two to a row
+  delete prefs.inline; // the old setting, which folded chords into the lyrics
   prefs.bpm ??= 90; // the Metronome's tempo when the tab gives none
   prefs.sound ??= "click"; // the Metronome plays a "click" or "drums"
   prefs.groove ??= "pop"; // the drums' groove, an id from T.GROOVES
@@ -174,9 +175,8 @@
     .sec { font: 650 .75em/1 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; color: var(--soft);
       margin: 1.4em 0 .5em; }
     .sec:first-child { margin-top: 0; }
-    /* Two rows per line: a chord sits in the lyric line where it's played. */
-    .il .c { color: var(--chord); font-weight: 700; margin-right: .3em; }
-    .nums .il { padding-top: .8em; }
+    /* Two rows per line: lyric lines (each with its chord line) two to a row, the second column lined up. */
+    .duo { display: grid; grid-template-columns: max-content max-content; column-gap: 3em; }
     .sheet .c { cursor: default; }
     /* The chord popover: a chord's number in the key and its notes with theirs, on hover or tap in the reader. */
     .pop { position: fixed; z-index: 2147482500; max-width: min(320px, calc(100vw - 16px)); background: var(--tool); color: var(--ink);
@@ -372,10 +372,13 @@
         : `<span class="c">${esc(shown)}</span>`;
     };
     const rows = sheetRows();
+    // Each piece of the sheet, and whether it's a lyric line (with its chord line above it, if it has one): with
+    // Two rows per line on, lyric lines that follow each other sit two to a row.
     const out = [];
+    const put = (html, lyricLine = false) => out.push({ html, lyricLine });
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
-      if (r.sec) { out.push(`<div class="sec">${esc(r.sec)}</div>`); continue; }
+      if (r.sec) { put(`<div class="sec">${esc(r.sec)}</div>`); continue; }
       if (r.mixed) {
         let html = "";
         let at = 0;
@@ -383,30 +386,12 @@
           html += esc(r.mixed.slice(at, m.index)) + chord(m[1].trim());
           at = m.index + m[0].length;
         }
-        out.push(`<div class="ln cl">${html}${esc(r.mixed.slice(at).replace(/\s+$/, ""))}</div>`);
+        put(`<div class="ln cl">${html}${esc(r.mixed.slice(at).replace(/\s+$/, ""))}</div>`);
         continue;
       }
-      if (!r.chords) { out.push(`<div class="ln">${esc(r.text)}</div>`); continue; }
-      const next = rows[i + 1];
-      const lyric = next && !next.sec && !next.chords && !next.mixed && next.text.trim() && !/\|-|-\|/.test(next.text) ? next : null;
-      if (prefs.inline && lyric) {
-        // Fold the two lines into one: each chord goes in front of the word it sat above (a chord over the middle
-        // of a word moves to the word's start, so the word stays whole; one over a space, to the next word).
-        const t = lyric.text;
-        let html = "";
-        let at = 0;
-        for (const c of r.chords) {
-          let to = Math.min(c.at, t.length);
-          while (to > at && /\S/.test(t[to] ?? " ") && /\S/.test(t[to - 1])) to--;
-          while (to < t.length && /\s/.test(t[to])) to++; // over a space: the word after it
-          html += esc(lyric.text.slice(at, to)) + chord(c.sym);
-          at = to;
-        }
-        html += esc(lyric.text.slice(at));
-        out.push(`<div class="ln il">${html}</div>`);
-        i++;
-        continue;
-      }
+      const isLyric = (x) => x && !x.sec && !x.chords && !x.mixed && x.text.trim() && !/\|-|-\|/.test(x.text);
+      if (!r.chords) { put(`<div class="ln">${esc(r.text)}</div>`, !!isLyric(r)); continue; }
+      const lyric = isLyric(rows[i + 1]) ? rows[i + 1] : null;
       let html = "";
       let at = 0;
       for (const c of r.chords) {
@@ -415,11 +400,20 @@
       }
       const line = `<div class="ln cl">${html}</div>`;
       if (lyric) {
-        out.push(`<div class="pair">${line}<div class="ln">${esc(lyric.text)}</div></div>`);
+        put(`<div class="pair">${line}<div class="ln">${esc(lyric.text)}</div></div>`, true);
         i++;
-      } else out.push(line);
+      } else put(line);
     }
-    return out.join("");
+    if (!prefs.twoRows) return out.map((p) => p.html).join("");
+    // A run of lyric lines goes in a two-column grid, so the second line of each row starts in the same column.
+    let html = "";
+    for (let i = 0; i < out.length; ) {
+      if (!out[i].lyricLine) { html += out[i++].html; continue; }
+      let run = "";
+      while (i < out.length && out[i].lyricLine) run += out[i++].html;
+      html += `<div class="duo">${run}</div>`;
+    }
+    return html;
   }
 
   // The tab as rows: a section heading ({ sec }), a chord line ({ chords: [{ at, sym }], text }) with each chord's
@@ -490,7 +484,7 @@
             </div>
           </span></div>
         ${analysis?.shapes ? `<label class="ctl"><input type="checkbox" id="rNums" ${prefs.badges ? "checked" : ""}> Chord numbers</label>` : ""}
-        <label class="ctl"><input type="checkbox" id="rInline" ${prefs.inline ? "checked" : ""}> Two rows per line</label>
+        <label class="ctl"><input type="checkbox" id="rTwoRows" ${prefs.twoRows ? "checked" : ""}> Two rows per line</label>
         </div>
       </div></div>
       <div class="sheet" id="sheet"></div>`;
@@ -502,7 +496,7 @@
     $("aReset").onclick = () => textSize(0, DEFAULT_SIZE);
     $("rClose").onclick = () => setReader(false);
     if ($("rNums")) $("rNums").onchange = (e) => setBadges(e.target.checked);
-    $("rInline").onchange = (e) => setLayout({ inline: e.target.checked });
+    $("rTwoRows").onchange = (e) => setLayout({ twoRows: e.target.checked });
     bindTheme(r);
     $("metro").onclick = () => setMetronome(!metroOn);
     $("bpmDown").onclick = () => setBpm(-1);
