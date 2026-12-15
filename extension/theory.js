@@ -26,6 +26,8 @@ var MusickitTheory = (() => {
     DRUM_LANE_IDS: () => DRUM_LANE_IDS,
     GROOVES: () => GROOVES,
     analyse: () => analyse,
+    chordBox: () => chordBox,
+    explainChord: () => explainChord,
     findShift: () => findShift,
     keyLabelOf: () => keyLabelOf,
     noteName: () => noteName,
@@ -2771,6 +2773,198 @@ var MusickitTheory = (() => {
   var keyName = (pc) => TONICS[(pc % 12 + 12) % 12].name;
   var scaleHref = (slug, pc, hash = "") => `/theory/scales/${slug}/${keySlug(pc)}${hash}`;
 
+  // src/lib/chordKit/shapes.ts
+  var N = null;
+  var SHAPES = [
+    // ---------- root on the 6th string (low E) ----------
+    { rs: 6, suf: "", fam: "major", ext: "triad", f: [0, 2, 2, 1, 0, 0], fg: [1, 3, 4, 2, 1, 1], tags: ["rock", "pop", "barre"], exp: [0, 4, 7], note: "The classic E-shape barre chord." },
+    { rs: 6, suf: "m", fam: "minor", ext: "triad", f: [0, 2, 2, 0, 0, 0], fg: [1, 3, 4, 1, 1, 1], tags: ["rock", "pop", "barre"], exp: [0, 3, 7], note: "The classic Em-shape barre chord." },
+    { rs: 6, suf: "7", fam: "dominant", ext: "7", f: [0, 2, 0, 1, 0, 0], fg: [1, 3, 1, 2, 1, 1], tags: ["blues", "rock", "funk", "barre"], exp: [0, 4, 7, 10], note: "Blues and rock-and-roll workhorse." },
+    { rs: 6, suf: "maj7", fam: "major", ext: "7", f: [0, 2, 1, 1, 0, 0], fg: [1, 4, 2, 3, 1, 1], tags: ["jazz", "bossa", "pop", "soul", "barre"], exp: [0, 4, 7, 11] },
+    { rs: 6, suf: "m7", fam: "minor", ext: "7", f: [0, 2, 0, 0, 0, 0], fg: [1, 3, 1, 1, 1, 1], tags: ["soul", "funk", "jazz", "bossa", "barre"], exp: [0, 3, 7, 10] },
+    { rs: 6, suf: "7", v: "shell", fam: "dominant", ext: "7", f: [0, N, 0, 1, N, N], tags: ["jazz", "bossa", "shell", "compact"], exp: [0, 4, 10], note: "Root, 7th, 3rd: the jazz comping essential." },
+    { rs: 6, suf: "maj7", v: "shell", fam: "major", ext: "7", f: [0, N, 1, 1, N, N], tags: ["jazz", "bossa", "shell", "compact"], exp: [0, 4, 11] },
+    { rs: 6, suf: "m7", v: "shell", fam: "minor", ext: "7", f: [0, N, 0, 0, N, N], tags: ["jazz", "bossa", "soul", "shell", "compact"], exp: [0, 3, 10] },
+    { rs: 6, suf: "9", fam: "dominant", ext: "9", f: [0, -1, 0, -1, N, N], tags: ["funk", "soul", "jazz", "compact"], exp: [0, 2, 4, 10], n: { 2: "9" }, note: "The funk and soul staple: 9th on top." },
+    { rs: 6, suf: "maj9", fam: "major", ext: "9", f: [0, -1, 1, -1, N, N], tags: ["jazz", "bossa", "soul", "compact"], exp: [0, 2, 4, 11], n: { 2: "9" } },
+    { rs: 6, suf: "m9", fam: "minor", ext: "9", f: [0, -2, 0, -1, N, N], tags: ["soul", "jazz", "bossa", "compact"], exp: [0, 2, 3, 10], n: { 2: "9" } },
+    { rs: 6, suf: "m11", fam: "minor", ext: "11", f: [0, N, 0, 0, -2, N], tags: ["soul", "funk", "compact"], exp: [0, 3, 5, 10], n: { 5: "11" }, note: "Open, floating minor colour." },
+    { rs: 6, suf: "13", fam: "dominant", ext: "13", f: [0, N, 0, 1, 2, N], tags: ["jazz", "bossa", "funk", "compact"], exp: [0, 4, 9, 10], n: { 9: "13" }, note: "Big-band and funk horn-section sound." },
+    { rs: 6, suf: "7sus4", fam: "sus", ext: "7", f: [0, 2, 0, 2, 0, 0], fg: [1, 3, 1, 4, 1, 1], tags: ["funk", "soul", "rock", "sus", "barre"], exp: [0, 5, 7, 10], n: { 5: "4" } },
+    { rs: 6, suf: "7\u266F5", fam: "altered", ext: "7", f: [0, N, 0, 1, 1, N], tags: ["jazz", "funk", "altered", "compact"], exp: [0, 4, 8, 10] },
+    { rs: 6, suf: "7\u266F9", fam: "dominant", ext: "9", f: [0, -1, 0, 0, N, N], tags: ["funk", "rock", "blues", "altered", "compact"], exp: [0, 3, 4, 10], n: { 3: "\u266F9" }, note: 'The "Hendrix chord".' },
+    { rs: 6, suf: "m7\u266D5", v: "drop 3", fam: "altered", ext: "7", f: [0, N, 0, 0, -1, N], tags: ["jazz", "bossa", "compact"], exp: [0, 3, 6, 10], n: { 6: "\u266D5" } },
+    // ---------- root on the 5th string (A) ----------
+    { rs: 5, suf: "", fam: "major", ext: "triad", f: [N, 0, 2, 2, 2, 0], fg: [N, 1, 2, 3, 4, 1], tags: ["rock", "pop", "barre"], exp: [0, 4, 7], note: "The classic A-shape barre chord." },
+    { rs: 5, suf: "m", fam: "minor", ext: "triad", f: [N, 0, 2, 2, 1, 0], fg: [N, 1, 3, 4, 2, 1], tags: ["rock", "pop", "barre"], exp: [0, 3, 7] },
+    { rs: 5, suf: "7", fam: "dominant", ext: "7", f: [N, 0, 2, 0, 2, 0], fg: [N, 1, 3, 1, 4, 1], tags: ["blues", "rock", "funk", "barre"], exp: [0, 4, 7, 10] },
+    { rs: 5, suf: "maj7", fam: "major", ext: "7", f: [N, 0, 2, 1, 2, 0], fg: [N, 1, 3, 2, 4, 1], tags: ["jazz", "bossa", "pop", "soul", "barre"], exp: [0, 4, 7, 11] },
+    { rs: 5, suf: "m7", fam: "minor", ext: "7", f: [N, 0, 2, 0, 1, 0], fg: [N, 1, 3, 1, 2, 1], tags: ["soul", "funk", "jazz", "bossa", "barre"], exp: [0, 3, 7, 10] },
+    { rs: 5, suf: "7", v: "shell", fam: "dominant", ext: "7", f: [N, 0, N, 0, 2, N], tags: ["jazz", "bossa", "shell", "compact"], exp: [0, 4, 10] },
+    { rs: 5, suf: "maj7", v: "shell", fam: "major", ext: "7", f: [N, 0, N, 1, 2, N], tags: ["jazz", "bossa", "shell", "compact"], exp: [0, 4, 11] },
+    { rs: 5, suf: "m7", v: "shell", fam: "minor", ext: "7", f: [N, 0, N, 0, 1, N], tags: ["jazz", "bossa", "soul", "shell", "compact"], exp: [0, 3, 10] },
+    { rs: 5, suf: "9", fam: "dominant", ext: "9", f: [N, 0, -1, 0, 0, N], fg: [N, 2, 1, 3, 3, N], tags: ["funk", "soul", "jazz", "compact"], exp: [0, 2, 4, 10], n: { 2: "9" }, note: "Compact 4-string 9th; great for rhythm chops." },
+    { rs: 5, suf: "maj9", fam: "major", ext: "9", f: [N, 0, -1, 1, 0, N], tags: ["jazz", "bossa", "soul", "compact"], exp: [0, 2, 4, 11], n: { 2: "9" } },
+    { rs: 5, suf: "m9", fam: "minor", ext: "9", f: [N, 0, -2, 0, 0, N], tags: ["soul", "jazz", "bossa", "compact"], exp: [0, 2, 3, 10], n: { 2: "9" } },
+    { rs: 5, suf: "m11", fam: "minor", ext: "11", f: [N, 0, -2, 0, N, -2], tags: ["soul", "funk", "compact"], exp: [0, 3, 5, 10], n: { 5: "11" } },
+    { rs: 5, suf: "13", fam: "dominant", ext: "13", f: [N, 0, -1, 0, N, 2], tags: ["jazz", "bossa", "funk", "compact"], exp: [0, 4, 9, 10], n: { 9: "13" } },
+    { rs: 5, suf: "7sus4", fam: "sus", ext: "7", f: [N, 0, 2, 0, 3, 0], fg: [N, 1, 3, 1, 4, 1], tags: ["funk", "soul", "rock", "sus", "barre"], exp: [0, 5, 7, 10], n: { 5: "4" } },
+    { rs: 5, suf: "aug", fam: "altered", ext: "triad", f: [N, 0, -1, -2, -2, N], tags: ["jazz", "altered", "compact"], exp: [0, 4, 8] },
+    { rs: 5, suf: "dim7", fam: "altered", ext: "7", f: [N, 0, 1, -1, 1, N], fg: [N, 2, 3, 1, 4, N], tags: ["jazz", "bossa", "gospel", "altered", "compact"], exp: [0, 3, 6, 9], n: { 6: "\u266D5", 9: "\u266D\u266D7" } },
+    { rs: 5, suf: "m7\u266D5", fam: "altered", ext: "7", f: [N, 0, 1, 0, 1, N], fg: [N, 1, 3, 2, 4, N], tags: ["jazz", "bossa", "compact"], exp: [0, 3, 6, 10], n: { 6: "\u266D5" } },
+    { rs: 5, suf: "7\u266F9", fam: "dominant", ext: "9", f: [N, 0, -1, 0, 1, N], tags: ["funk", "rock", "blues", "altered", "compact"], exp: [0, 3, 4, 10], n: { 3: "\u266F9" }, note: 'Same "Hendrix chord" shape, one string group over.' },
+    { rs: 5, suf: "7\u266D9", fam: "dominant", ext: "9", f: [N, 0, -1, 0, -1, N], tags: ["jazz", "bossa", "altered", "compact"], exp: [0, 1, 4, 10], n: { 1: "\u266D9" } },
+    // ---------- root on the 4th string (D) ----------
+    { rs: 4, suf: "", fam: "major", ext: "triad", f: [N, N, 0, 2, 3, 2], fg: [N, N, 1, 2, 4, 3], tags: ["rock", "pop", "compact"], exp: [0, 4, 7] },
+    { rs: 4, suf: "m", fam: "minor", ext: "triad", f: [N, N, 0, 2, 3, 1], fg: [N, N, 1, 3, 4, 2], tags: ["rock", "pop", "compact"], exp: [0, 3, 7] },
+    { rs: 4, suf: "7", fam: "dominant", ext: "7", f: [N, N, 0, 2, 1, 2], fg: [N, N, 1, 3, 2, 4], tags: ["blues", "funk", "rock", "compact"], exp: [0, 4, 7, 10] },
+    { rs: 4, suf: "maj7", fam: "major", ext: "7", f: [N, N, 0, 2, 2, 2], fg: [N, N, 1, 2, 2, 2], tags: ["jazz", "bossa", "pop", "compact"], exp: [0, 4, 7, 11] },
+    { rs: 4, suf: "m7", fam: "minor", ext: "7", f: [N, N, 0, 2, 1, 1], fg: [N, N, 1, 3, 2, 2], tags: ["soul", "funk", "jazz", "bossa", "compact"], exp: [0, 3, 7, 10] },
+    { rs: 4, suf: "9", fam: "dominant", ext: "9", f: [N, N, 0, -1, 1, 0], tags: ["funk", "soul", "jazz", "compact"], exp: [0, 2, 4, 10], n: { 2: "9" } },
+    { rs: 4, suf: "maj9", fam: "major", ext: "9", f: [N, N, 0, -1, 2, 0], tags: ["jazz", "bossa", "soul", "compact"], exp: [0, 2, 4, 11], n: { 2: "9" } },
+    { rs: 4, suf: "m9", fam: "minor", ext: "9", f: [N, N, 0, -2, 1, 0], tags: ["soul", "jazz", "bossa", "compact"], exp: [0, 2, 3, 10], n: { 2: "9" } },
+    { rs: 4, suf: "7sus4", fam: "sus", ext: "7", f: [N, N, 0, 2, 1, 3], tags: ["funk", "soul", "sus", "compact"], exp: [0, 5, 7, 10], n: { 5: "4" } },
+    { rs: 4, suf: "aug", fam: "altered", ext: "triad", f: [N, N, 0, 3, 3, 2], tags: ["jazz", "altered", "compact"], exp: [0, 4, 8] },
+    { rs: 4, suf: "dim7", fam: "altered", ext: "7", f: [N, N, 0, 1, 0, 1], tags: ["jazz", "bossa", "gospel", "altered", "compact"], exp: [0, 3, 6, 9], n: { 6: "\u266D5", 9: "\u266D\u266D7" } },
+    { rs: 4, suf: "m7\u266D5", fam: "altered", ext: "7", f: [N, N, 0, 1, 1, 1], tags: ["jazz", "bossa", "compact"], exp: [0, 3, 6, 10], n: { 6: "\u266D5" } },
+    { rs: 4, suf: "7\u266F9", fam: "dominant", ext: "9", f: [N, N, 0, -1, 1, 1], tags: ["funk", "rock", "altered", "compact"], exp: [0, 3, 4, 10], n: { 3: "\u266F9" } },
+    // ---------- root on the 3rd string (G): small triads and shells up top ----------
+    { rs: 3, suf: "", v: "triad", fam: "major", ext: "triad", f: [N, N, N, 0, 0, -2], tags: ["pop", "soul", "funk", "compact"], exp: [0, 4, 7], note: "Tight, high triad for funk and soul comping." },
+    { rs: 3, suf: "m", v: "triad", fam: "minor", ext: "triad", f: [N, N, N, 0, -1, -2], tags: ["pop", "soul", "funk", "compact"], exp: [0, 3, 7] },
+    { rs: 3, suf: "aug", v: "triad", fam: "altered", ext: "triad", f: [N, N, N, 0, 0, -1], tags: ["jazz", "altered", "compact"], exp: [0, 4, 8] },
+    { rs: 3, suf: "dim", v: "triad", fam: "altered", ext: "triad", f: [N, N, N, 0, -1, -3], tags: ["jazz", "altered", "compact"], exp: [0, 3, 6], n: { 6: "\u266D5" } },
+    { rs: 3, suf: "7", v: "shell", fam: "dominant", ext: "7", f: [N, N, N, 0, 0, 1], tags: ["jazz", "bossa", "funk", "shell", "compact"], exp: [0, 4, 10] },
+    { rs: 3, suf: "maj7", v: "shell", fam: "major", ext: "7", f: [N, N, N, 0, 0, 2], tags: ["jazz", "bossa", "shell", "compact"], exp: [0, 4, 11] },
+    { rs: 3, suf: "m7", v: "shell", fam: "minor", ext: "7", f: [N, N, N, 0, -1, 1], tags: ["jazz", "bossa", "soul", "shell", "compact"], exp: [0, 3, 10] },
+    // ---------- more common funk / jazz / bossa voicings ----------
+    { rs: 6, suf: "6", fam: "major", ext: "6", f: [0, 2, 2, 1, 2, 0], tags: ["jazz", "bossa", "pop", "barre"], exp: [0, 4, 7, 9], n: { 9: "6" } },
+    { rs: 6, suf: "m6", fam: "minor", ext: "6", f: [0, 2, 2, 0, 2, 0], tags: ["bossa", "jazz", "barre"], exp: [0, 3, 7, 9], n: { 9: "6" }, note: "The bossa nova minor tonic." },
+    { rs: 6, suf: "sus4", fam: "sus", ext: "triad", f: [0, 2, 2, 2, 0, 0], fg: [1, 2, 3, 4, 1, 1], tags: ["rock", "pop", "sus", "barre"], exp: [0, 5, 7], n: { 5: "4" } },
+    { rs: 6, suf: "sus2", fam: "sus", ext: "triad", f: [0, 2, 4, 4, 0, 0], tags: ["rock", "pop", "sus", "barre"], exp: [0, 2, 7], n: { 2: "2" } },
+    { rs: 6, suf: "m(maj7)", fam: "minor", ext: "7", f: [0, 2, 1, 0, 0, 0], fg: [1, 3, 2, 1, 1, 1], tags: ["jazz", "bossa", "barre"], exp: [0, 3, 7, 11], note: "Dark minor-major colour." },
+    { rs: 6, suf: "maj7", v: "drop 3", fam: "major", ext: "7", f: [0, N, 1, 1, 0, N], fg: [1, N, 3, 4, 2, N], tags: ["jazz", "bossa", "compact"], exp: [0, 4, 7, 11] },
+    { rs: 6, suf: "7", v: "drop 3", fam: "dominant", ext: "7", f: [0, N, 0, 1, 0, N], fg: [1, N, 2, 4, 3, N], tags: ["jazz", "bossa", "funk", "compact"], exp: [0, 4, 7, 10] },
+    { rs: 6, suf: "m7", v: "drop 3", fam: "minor", ext: "7", f: [0, N, 0, 0, 0, N], fg: [1, N, 2, 3, 4, N], tags: ["jazz", "bossa", "soul", "compact"], exp: [0, 3, 7, 10] },
+    { rs: 6, suf: "7\u266D9", fam: "dominant", ext: "9", f: [0, -1, 0, -2, N, N], tags: ["jazz", "bossa", "altered", "compact"], exp: [0, 1, 4, 10], n: { 1: "\u266D9" } },
+    { rs: 5, suf: "6", fam: "major", ext: "6", f: [N, 0, 2, 2, 2, 2], fg: [N, 1, 3, 3, 3, 3], tags: ["jazz", "bossa", "pop", "barre"], exp: [0, 4, 7, 9], n: { 9: "6" } },
+    { rs: 5, suf: "m6", fam: "minor", ext: "6", f: [N, 0, 2, 2, 1, 2], tags: ["bossa", "jazz", "barre"], exp: [0, 3, 7, 9], n: { 9: "6" } },
+    { rs: 5, suf: "6/9", fam: "major", ext: "6", f: [N, 0, -1, -1, 0, 0], tags: ["jazz", "bossa", "soul", "compact"], exp: [0, 2, 4, 7, 9], n: { 2: "9", 9: "6" }, note: "Classic final chord in jazz and bossa." },
+    { rs: 5, suf: "sus4", fam: "sus", ext: "triad", f: [N, 0, 2, 2, 3, 0], fg: [N, 1, 2, 3, 4, 1], tags: ["rock", "pop", "sus", "barre"], exp: [0, 5, 7], n: { 5: "4" } },
+    { rs: 5, suf: "sus2", fam: "sus", ext: "triad", f: [N, 0, 2, 2, 0, 0], fg: [N, 1, 3, 4, 1, 1], tags: ["rock", "pop", "sus", "barre"], exp: [0, 2, 7], n: { 2: "2" } },
+    { rs: 5, suf: "9sus4", fam: "sus", ext: "9", f: [N, 0, 0, 0, 0, N], fg: [N, 1, 1, 1, 1, N], tags: ["funk", "soul", "sus", "compact"], exp: [0, 2, 5, 10], n: { 2: "9", 5: "4" }, note: "The x-3-3-3-3-x funk shape." },
+    { rs: 5, suf: "maj7\u266F11", fam: "major", ext: "7", f: [N, 0, -1, 1, N, -1], tags: ["jazz", "bossa", "compact"], exp: [0, 4, 6, 11], n: { 6: "\u266F11" }, note: "Lydian colour on a major chord." },
+    { rs: 5, suf: "7\u266F11", fam: "dominant", ext: "7", f: [N, 0, -1, 0, N, -1], tags: ["jazz", "bossa", "compact"], exp: [0, 4, 6, 10], n: { 6: "\u266F11" } },
+    { rs: 5, suf: "13\u266D9", fam: "dominant", ext: "13", f: [N, 0, -1, 0, -1, 2], tags: ["jazz", "bossa", "altered", "compact"], exp: [0, 1, 4, 9, 10], n: { 1: "\u266D9", 9: "13" } },
+    { rs: 5, suf: "m(maj7)", fam: "minor", ext: "7", f: [N, 0, 2, 1, 1, N], tags: ["jazz", "bossa", "compact"], exp: [0, 3, 7, 11] },
+    { rs: 5, suf: "maj7", v: "drop 3", fam: "major", ext: "7", f: [N, 0, 2, 1, 2, N], fg: [N, 1, 3, 2, 4, N], tags: ["jazz", "bossa", "compact"], exp: [0, 4, 7, 11] },
+    { rs: 5, suf: "7", v: "drop 3", fam: "dominant", ext: "7", f: [N, 0, 2, 0, 2, N], fg: [N, 1, 3, 1, 4, N], tags: ["jazz", "bossa", "funk", "compact"], exp: [0, 4, 7, 10] },
+    { rs: 5, suf: "m7", v: "drop 3", fam: "minor", ext: "7", f: [N, 0, 2, 0, 1, N], fg: [N, 1, 3, 1, 2, N], tags: ["jazz", "bossa", "soul", "compact"], exp: [0, 3, 7, 10] },
+    { rs: 4, suf: "sus2", fam: "sus", ext: "triad", f: [N, N, 0, 2, 3, 0], fg: [N, N, 1, 2, 4, 1], tags: ["rock", "pop", "sus", "compact"], exp: [0, 2, 7], n: { 2: "2" } },
+    { rs: 4, suf: "sus4", fam: "sus", ext: "triad", f: [N, N, 0, 2, 3, 3], fg: [N, N, 1, 2, 3, 4], tags: ["rock", "pop", "sus", "compact"], exp: [0, 5, 7], n: { 5: "4" } },
+    { rs: 4, suf: "6", fam: "major", ext: "6", f: [N, N, 0, 2, 0, 2], tags: ["jazz", "bossa", "pop", "compact"], exp: [0, 4, 7, 9], n: { 9: "6" } },
+    { rs: 4, suf: "m6", fam: "minor", ext: "6", f: [N, N, 0, 2, 0, 1], tags: ["bossa", "jazz", "compact"], exp: [0, 3, 7, 9], n: { 9: "6" } },
+    { rs: 4, suf: "m11", fam: "minor", ext: "11", f: [N, N, 0, 0, 1, 1], tags: ["soul", "funk", "jazz", "compact"], exp: [0, 3, 5, 10], n: { 5: "11" } },
+    { rs: 4, suf: "dim", fam: "altered", ext: "triad", f: [N, N, 0, 1, 3, 1], tags: ["jazz", "altered", "compact"], exp: [0, 3, 6], n: { 6: "\u266D5" } },
+    // top four strings, root on the high e: the funk and soul stabs
+    { rs: 1, suf: "", v: "triad", fam: "major", ext: "triad", f: [N, N, N, 1, 0, 0], tags: ["funk", "soul", "pop", "compact"], exp: [0, 4, 7] },
+    { rs: 1, suf: "m", v: "triad", fam: "minor", ext: "triad", f: [N, N, N, 0, 0, 0], tags: ["funk", "soul", "pop", "compact"], exp: [0, 3, 7] },
+    { rs: 1, suf: "7", v: "top 4", fam: "dominant", ext: "7", f: [N, N, 0, 1, 0, 0], tags: ["funk", "blues", "soul", "compact"], exp: [0, 4, 7, 10], note: "Tight top-string stab." },
+    { rs: 1, suf: "m7", v: "top 4", fam: "minor", ext: "7", f: [N, N, 0, 0, 0, 0], tags: ["funk", "soul", "jazz", "compact"], exp: [0, 3, 7, 10], note: "Four-string barre, a funk staple." },
+    { rs: 1, suf: "maj7", v: "top 4", fam: "major", ext: "7", f: [N, N, 1, 1, 0, 0], tags: ["soul", "jazz", "pop", "compact"], exp: [0, 4, 7, 11] },
+    { rs: 1, suf: "m7\u266D5", v: "top 4", fam: "altered", ext: "7", f: [N, N, 0, 0, -1, 0], tags: ["jazz", "compact"], exp: [0, 3, 6, 10], n: { 6: "\u266D5" } },
+    // power chords: root and 5th (plus the octave), no 3rd
+    { rs: 6, suf: "5", fam: "power", ext: "triad", f: [0, 2, 2, N, N, N], fg: [1, 3, 4, N, N, N], tags: ["rock", "power", "compact"], exp: [0, 7], note: "Root, 5th and octave: the rock rhythm chord." },
+    { rs: 5, suf: "5", fam: "power", ext: "triad", f: [N, 0, 2, 2, N, N], fg: [N, 1, 3, 4, N, N], tags: ["rock", "power", "compact"], exp: [0, 7] }
+  ];
+
+  // src/lib/chordKit/openShapes.ts
+  var N2 = null;
+  var OPEN_SHAPES = [
+    // ---------- stage 1: the first eight chords ----------
+    { rs: 6, suf: "m", fam: "minor", ext: "triad", at: 0, stage: 1, f: [0, 2, 2, 0, 0, 0], fg: [0, 2, 3, 0, 0, 0], tags: ["open", "pop", "rock"], exp: [0, 3, 7], note: "Usually the very first chord: two fingers." },
+    { rs: 5, suf: "m", fam: "minor", ext: "triad", at: 0, stage: 1, f: [N2, 0, 2, 2, 1, 0], fg: [N2, 0, 2, 3, 1, 0], tags: ["open", "pop", "rock"], exp: [0, 3, 7] },
+    { rs: 5, suf: "", fam: "major", ext: "triad", at: 3, stage: 1, f: [N2, 0, -1, -3, -2, -3], fg: [N2, 3, 2, 0, 1, 0], tags: ["open", "pop", "rock"], exp: [0, 4, 7] },
+    { rs: 4, suf: "", fam: "major", ext: "triad", at: 0, stage: 1, f: [N2, N2, 0, 2, 3, 2], fg: [N2, N2, 0, 1, 3, 2], tags: ["open", "pop", "rock"], exp: [0, 4, 7] },
+    { rs: 6, suf: "", fam: "major", ext: "triad", at: 3, stage: 1, f: [0, -1, -3, -3, -3, 0], fg: [2, 1, 0, 0, 0, 3], tags: ["open", "pop", "rock"], exp: [0, 4, 7] },
+    { rs: 6, suf: "", fam: "major", ext: "triad", at: 0, stage: 1, f: [0, 2, 2, 1, 0, 0], fg: [0, 2, 3, 1, 0, 0], tags: ["open", "pop", "rock"], exp: [0, 4, 7] },
+    { rs: 5, suf: "", fam: "major", ext: "triad", at: 0, stage: 1, f: [N2, 0, 2, 2, 2, 0], fg: [N2, 0, 1, 2, 3, 0], tags: ["open", "pop", "rock"], exp: [0, 4, 7] },
+    { rs: 4, suf: "m", fam: "minor", ext: "triad", at: 0, stage: 1, f: [N2, N2, 0, 2, 3, 1], fg: [N2, N2, 0, 2, 3, 1], tags: ["open", "pop", "rock"], exp: [0, 3, 7] },
+    // ---------- stage 2: more open chords ----------
+    { rs: 4, suf: "maj7", fam: "major", ext: "7", at: 3, stage: 2, f: [N2, N2, 0, -1, -2, -3], fg: [N2, N2, 3, 2, 1, 0], tags: ["open", "pop"], exp: [0, 4, 7, 11], note: "The easy F: no barre needed." },
+    { rs: 5, suf: "7", fam: "dominant", ext: "7", at: 2, stage: 2, f: [N2, 0, -1, 0, -2, 0], fg: [N2, 2, 1, 3, 0, 4], tags: ["open", "blues", "rock"], exp: [0, 4, 7, 10], note: "The V7 that pulls back to E minor." },
+    { rs: 6, suf: "7", fam: "dominant", ext: "7", at: 0, stage: 2, f: [0, 2, 0, 1, 0, 0], fg: [0, 2, 0, 1, 0, 0], tags: ["open", "blues", "rock"], exp: [0, 4, 7, 10] },
+    { rs: 5, suf: "7", fam: "dominant", ext: "7", at: 0, stage: 2, f: [N2, 0, 2, 0, 2, 0], fg: [N2, 0, 2, 0, 3, 0], tags: ["open", "blues", "rock"], exp: [0, 4, 7, 10] },
+    { rs: 4, suf: "7", fam: "dominant", ext: "7", at: 0, stage: 2, f: [N2, N2, 0, 2, 1, 2], fg: [N2, N2, 0, 2, 1, 3], tags: ["open", "blues", "rock"], exp: [0, 4, 7, 10] },
+    { rs: 5, suf: "7", fam: "dominant", ext: "7", at: 3, stage: 2, f: [N2, 0, -1, 0, -2, -3], fg: [N2, 3, 2, 4, 1, 0], tags: ["open", "blues"], exp: [0, 4, 10] },
+    { rs: 6, suf: "7", fam: "dominant", ext: "7", at: 3, stage: 2, f: [0, -1, -3, -3, -3, -2], fg: [3, 2, 0, 0, 0, 1], tags: ["open", "blues"], exp: [0, 4, 7, 10] },
+    { rs: 6, suf: "m7", fam: "minor", ext: "7", at: 0, stage: 2, f: [0, 2, 2, 0, 3, 0], fg: [0, 1, 2, 0, 3, 0], tags: ["open", "pop"], exp: [0, 3, 7, 10] },
+    { rs: 5, suf: "m7", fam: "minor", ext: "7", at: 0, stage: 2, f: [N2, 0, 2, 0, 1, 0], fg: [N2, 0, 2, 0, 1, 0], tags: ["open", "pop"], exp: [0, 3, 7, 10] },
+    { rs: 5, suf: "add9", fam: "major", ext: "9", at: 3, stage: 2, f: [N2, 0, -1, -3, 0, 0], fg: [N2, 2, 1, 0, 3, 4], tags: ["open", "pop"], exp: [0, 2, 4, 7], n: { 2: "9" } },
+    { rs: 5, suf: "sus2", fam: "sus", ext: "triad", at: 0, stage: 2, f: [N2, 0, 2, 2, 0, 0], fg: [N2, 0, 1, 2, 0, 0], tags: ["open", "pop", "sus"], exp: [0, 2, 7], n: { 2: "2" } },
+    { rs: 4, suf: "sus2", fam: "sus", ext: "triad", at: 0, stage: 2, f: [N2, N2, 0, 2, 3, 0], fg: [N2, N2, 0, 1, 3, 0], tags: ["open", "pop", "sus"], exp: [0, 2, 7], n: { 2: "2" } },
+    { rs: 4, suf: "sus4", fam: "sus", ext: "triad", at: 0, stage: 2, f: [N2, N2, 0, 2, 3, 3], fg: [N2, N2, 0, 1, 3, 4], tags: ["open", "pop", "sus"], exp: [0, 5, 7], n: { 5: "4" } },
+    { rs: 6, suf: "sus4", fam: "sus", ext: "triad", at: 0, stage: 2, f: [0, 2, 2, 2, 0, 0], fg: [0, 2, 3, 4, 0, 0], tags: ["open", "pop", "sus"], exp: [0, 5, 7], n: { 5: "4" } },
+    // ---------- not in the course: open voicings that keep notes ringing between chords ----------
+    { rs: 5, suf: "maj7", fam: "major", ext: "7", at: 3, f: [N2, 0, -1, -3, -3, -3], fg: [N2, 3, 2, 0, 0, 0], tags: ["open", "pop"], exp: [0, 4, 7, 11], note: "C with the top three strings left open." },
+    { rs: 6, suf: "maj7", fam: "major", ext: "7", at: 3, f: [0, -1, -3, -3, -3, -1], fg: [3, 2, 0, 0, 0, 1], tags: ["open", "pop"], exp: [0, 4, 7, 11] },
+    { rs: 5, suf: "maj7", fam: "major", ext: "7", at: 0, f: [N2, 0, 2, 1, 2, 0], fg: [N2, 0, 2, 1, 3, 0], tags: ["open", "pop"], exp: [0, 4, 7, 11] },
+    { rs: 4, suf: "maj7", fam: "major", ext: "7", at: 0, f: [N2, N2, 0, 2, 2, 2], fg: [N2, N2, 0, 1, 1, 1], tags: ["open", "pop"], exp: [0, 4, 7, 11] },
+    { rs: 4, suf: "m7", fam: "minor", ext: "7", at: 0, f: [N2, N2, 0, 2, 1, 1], fg: [N2, N2, 0, 2, 1, 1], tags: ["open", "pop"], exp: [0, 3, 7, 10] },
+    { rs: 5, suf: "m7", fam: "minor", ext: "7", at: 2, f: [N2, 0, -2, 0, -2, 0], fg: [N2, 1, 0, 2, 0, 3], tags: ["open", "pop"], exp: [0, 3, 7, 10] },
+    { rs: 6, suf: "m(add9)", fam: "minor", ext: "9", at: 0, f: [0, 2, 2, 0, 0, 2], fg: [0, 2, 3, 0, 0, 4], tags: ["open", "pop"], exp: [0, 2, 3, 7], n: { 2: "9" } }
+  ];
+
+  // src/lib/chordKit/shapeTools.ts
+  function shapeDifficulty(sh) {
+    const f = sh.f;
+    const fretted = f.filter((v) => v !== null);
+    const mn = Math.min(...fretted);
+    const mx = Math.max(...fretted);
+    const span = mx - mn;
+    const atMin = f.filter((v) => v === mn).length;
+    const barre = atMin >= 3 && span >= 1;
+    const first = f.findIndex((v) => v !== null);
+    const last = f.length - 1 - [...f].reverse().findIndex((v) => v !== null);
+    const gap = f.slice(first, last + 1).some((v) => v === null);
+    const score = span + (barre ? 1.5 : 0) + (gap ? 0.5 : 0) + (new Set(fretted).size >= 4 ? 0.5 : 0);
+    return score <= 1.5 ? "easy" : score <= 3 ? "medium" : "hard";
+  }
+  function modesFitting(exp) {
+    return MODE_LIST.filter((m) => exp.every((v) => m.rel.has(v))).map((m) => m.name);
+  }
+  var RICH_SHAPES = SHAPES.map((s, id) => ({ ...s, id, diff: shapeDifficulty(s), fit: modesFitting(s.exp) }));
+  var OPEN_RICH = OPEN_SHAPES.map((s, i) => ({ ...s, id: 1e3 + i, diff: "easy", fit: modesFitting(s.exp) }));
+  var ALL_SHAPES = [...RICH_SHAPES, ...OPEN_RICH];
+  var OPEN_PITCH = [0, 5, 10, 15, 19, 24];
+  var OPEN_NOTE = [4, 9, 2, 7, 11, 4];
+  var ROOT_INDEX = { 6: 0, 5: 1, 4: 2, 3: 3, 1: 5 };
+  function rootFretFor(sh, rootPc2) {
+    if (sh.at !== void 0) return sh.at;
+    const ri = ROOT_INDEX[sh.rs];
+    let r = (rootPc2 - OPEN_NOTE[ri] + 12) % 12;
+    const minOff = Math.min(...sh.f.filter((v) => v !== null));
+    while (r + minOff < 1) r += 12;
+    return r;
+  }
+  var openRootPc = (sh) => sh.at === void 0 ? null : (OPEN_NOTE[ROOT_INDEX[sh.rs]] + sh.at) % 12;
+  var fitsRoot = (sh, rootPc2) => sh.at === void 0 || openRootPc(sh) === rootPc2;
+  function shapeSemitones(sh) {
+    const ri = ROOT_INDEX[sh.rs];
+    return sh.f.map((v, i) => v === null ? null : ((OPEN_PITCH[i] + v - OPEN_PITCH[ri]) % 12 + 12) % 12);
+  }
+  function shapeFingers(sh, rootFret) {
+    const fg = sh.fg;
+    if (!fg) return null;
+    const abs = sh.f.map((v) => v === null ? null : rootFret + v);
+    const nut = sh.at === void 0 && abs.some((a, i) => a === 0 && fg[i] === 1);
+    return fg.map((g, i) => {
+      const a = abs[i];
+      if (a === null || g === null) return null;
+      if (a === 0) return 0;
+      return nut ? g - 1 : g;
+    });
+  }
+
   // src/features/instruments/sequencer/pattern.ts
   var DRUM_PRESETS = [
     { id: "rock", name: "Rock", rows: ["X...x...X...x...", "....X.......X...", "................", "x.x.x.x.x.x.x.x.", "................", "................"] },
@@ -3070,6 +3264,82 @@ var MusickitTheory = (() => {
       out[sym] = { roman: r.roman, inKey: r.outside.length === 0, notes: r.notes, outside: r.outside };
     }
     return out;
+  }
+  var ORDINALS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th"];
+  var MAJOR_STEPS = [0, 2, 4, 5, 7, 9, 11];
+  var SUFFIX_LINES = {
+    "7": "The 7 adds the \u266D7 note.",
+    maj7: "The maj7 adds the 7 note, a half step below the root.",
+    "6": "The 6 adds the 6th note.",
+    "9": "The 9 adds the \u266D7 and the 9th, the 2nd note an octave up.",
+    add9: "The add9 adds the 9th, the 2nd note an octave up.",
+    add2: "The add2 adds the 2nd note.",
+    sus4: "The sus4 swaps the 3rd for the 4th note, so the chord is neither major nor minor.",
+    sus2: "The sus2 swaps the 3rd for the 2nd note, so the chord is neither major nor minor.",
+    sus: "The sus swaps the 3rd for the 4th note, so the chord is neither major nor minor.",
+    "7sus4": "The 7sus4 swaps the 3rd for the 4th note and adds the \u266D7.",
+    "5": "A power chord: only the root and the 5th, with no 3rd, so it is neither major nor minor.",
+    "\xB07": "The 7 on a diminished chord adds a note a half step below the \u266D7, so all four notes are the same distance apart.",
+    "\xF87": "Half-diminished: a diminished chord with the \u266D7 added."
+  };
+  function explainChord(sym, key) {
+    const c = parseChord(sym);
+    if (!c) return null;
+    const r = chordInKey(c, key, ctxOf(key));
+    const tonic = keyName(key.pc);
+    const step = mod12(c.root - key.pc);
+    const rootName = c.names[0];
+    const lines = [];
+    const deg = MAJOR_STEPS.indexOf(step);
+    const scale = ctxOf(key).steps.map((st) => mod12(st));
+    const inScale = scale.includes(step);
+    if (deg >= 0 && inScale) lines.push(`The ${ORDINALS[deg]} chord of the key, built on ${rootName}, the ${ORDINALS[deg]} note of ${keyLabel(key)}.`);
+    else {
+      const below = MAJOR_STEPS.indexOf(mod12(step + 1));
+      const above = MAJOR_STEPS.indexOf(mod12(step - 1));
+      const flat = r.roman.startsWith("\u266D");
+      const d = flat ? below : above;
+      if (d >= 0)
+        lines.push(
+          `Built on ${rootName}, a half step ${flat ? "below" : "above"} the ${ORDINALS[d]} note of ${tonic} major. The numbers count from the major scale, so its number has a ${flat ? "\u266D" : "\u266F"}.`
+        );
+      else if (deg >= 0) lines.push(`Built on ${rootName}, the ${ORDINALS[deg]} note of ${tonic} major.`);
+    }
+    const sus = /^(7?sus|5$)/.test(c.suffix);
+    if (c.dim) lines.push("A diminished chord, so its number is lower case with a \xB0.");
+    else if (c.suffix === "\xF87") lines.push("Its 3rd is minor, so its number is lower case.");
+    else if (!sus) lines.push(c.minor ? "A minor chord, so its number is lower case." : "A major chord, so its number is upper case.");
+    const extra = SUFFIX_LINES[c.dim && c.suffix === "7" ? "\xB07" : c.suffix];
+    if (extra) lines.push(extra);
+    const bass = sym.split("/")[1];
+    if (bass) lines.push(`/${pretty(bass)} puts ${pretty(bass)} at the bottom of the chord.`);
+    if (step === 0 && c.minor === key.minor && !sus) lines.push("It is the home chord, so songs in this key often end on it.");
+    if (step === 7 && !c.minor && !c.dim && !sus) lines.push(`It pulls back to the 1st chord, ${tonic}${key.minor ? "m" : ""}.`);
+    return { roman: r.roman, inKey: r.outside.length === 0, lines, notes: r.notes, outside: r.outside };
+  }
+  function chordBox(sym) {
+    const c = parseChord(sym.split("/")[0]);
+    if (!c) return null;
+    const bass = sym.includes("/") ? notePc(ascii(sym.split("/")[1])) : null;
+    const want = new Set(c.pcs.map((p) => mod12(p - c.root)));
+    const rank = { easy: 0, medium: 1, hard: 2 };
+    let best = null;
+    for (const sh of ALL_SHAPES) {
+      if (!fitsRoot(sh, c.root)) continue;
+      const semis = shapeSemitones(sh);
+      const have = new Set(semis.filter((v) => v !== null));
+      if (have.size !== want.size || [...have].some((v) => !want.has(v))) continue;
+      const rf = rootFretFor(sh, c.root);
+      const frets = sh.f.map((v) => v === null ? null : rf + v);
+      if (bass !== null) {
+        const low = frets.findIndex((f) => f !== null);
+        if (mod12(OPEN_NOTE[low] + frets[low]) !== bass) continue;
+      }
+      const unplayed = frets.filter((f) => f === null).length;
+      const score = (sh.at !== void 0 ? 0 : 100) + rank[shapeDifficulty(sh)] * 10 + rf * 2 + unplayed * 6 + (sh.fg ? 0 : 30);
+      if (!best || score < best.score) best = { box: { frets, fingers: shapeFingers(sh, rf) }, score };
+    }
+    return best?.box ?? null;
   }
   var modeTitle = (fi, k) => {
     const n = shortModeName(FAMILIES[fi].names[k]);
