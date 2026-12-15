@@ -209,6 +209,7 @@
     <div class="now" id="now" hidden><span class="lbl">Playing</span><output id="nowNotes"></output></div>
     <div class="bar">
       <button class="pill" id="readerBtn" type="button" aria-pressed="false">Reader view</button>
+      <button class="pill" id="numsBtn" type="button" aria-pressed="false" hidden>Chord numbers</button>
       <div class="group">
         <button class="pill" id="scroll" type="button" aria-pressed="false">Autoscroll</button>
         <span id="speedCtl" hidden style="display:flex;align-items:center">
@@ -294,10 +295,8 @@
       ${a.unread.length ? `<p class="muted">Not read: ${esc(a.unread.join(", "))}</p>` : ""}
       <h3>Scales</h3>
       ${scales}
-      ${solo}
-      <label><input type="checkbox" id="badges" ${prefs.badges ? "checked" : ""}> Show chord numbers in the tab</label>`;
+      ${solo}`;
     $("x").onclick = toggle;
-    $("badges").onchange = (e) => setBadges(e.target.checked);
     return a;
   }
 
@@ -313,10 +312,9 @@
     savePrefs();
     document.documentElement.classList.toggle("mk-badges", on);
     $("reader").querySelector(".sheet")?.classList.toggle("nums", on);
-    for (const id of ["badges", "rNums"]) {
-      const box = root.getElementById(id);
-      if (box) box.checked = on;
-    }
+    $("numsBtn").setAttribute("aria-pressed", String(on));
+    const box = root.getElementById("rNums");
+    if (box) box.checked = on;
   }
 
   // Number the chords as shown, in the key moved by the same amount as the page's Transpose.
@@ -930,6 +928,7 @@
     shift = currentShift();
     analysis = render();
     $("readerBtn").hidden = !song.content;
+    $("numsBtn").hidden = !analysis.shapes;
     $("pill").textContent = analysis.shapes
       ? `Theory · ${analysis.sounding ? analysis.sounding.name : analysis.shapes.name}`
       : "Theory";
@@ -944,6 +943,8 @@
     document.documentElement.classList.toggle("mk-badges", prefs.badges);
     $("pill").onclick = toggle;
     $("readerBtn").onclick = () => setReader($("reader").hidden);
+    $("numsBtn").setAttribute("aria-pressed", String(prefs.badges));
+    $("numsBtn").onclick = () => setBadges(!prefs.badges);
     $("scroll").onclick = () => setScrolling(!scrolling);
     $("slower").onclick = () => setSpeed(-1);
     $("faster").onclick = () => setSpeed(1);

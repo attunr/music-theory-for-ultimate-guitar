@@ -4,6 +4,7 @@ A free Chrome extension, from [attunr](https://attunr.app), that works on Ultima
 
 - **Theory**: the key (with capo and tuning), each chord's number in the key, and the scales that fit every chord, with links to attunr.app.
 - **Reader view**: the tab drawn again from the page's own data, in bigger text, with the chord numbers above the chords, Transpose and Text size. Two rows per line puts lyric lines side by side, two to a row, each with its chords above it, so more of the song fits on the screen. The Metronome starts at the tab's tempo when it gives one, with a dot for each beat of the bar. Its settings (the cog) swap the click for attunr's drum machine playing a groove: Pop, Rock, Ballad, Swing, Blues shuffle, Bossa nova, Funk or Reggae. Point at a chord, or tap it, to see its number in the key and its notes with theirs.
+- **Chord numbers**: each chord's number in the key, shown over the chords in UG's own tab. On by default; the same setting turns them on or off in Reader view.
 - **Autoscroll**, with a speed you set.
 - **Theme**: Auto (follows your system), Light or Dark, set in the top right corner of Reader view, for the Theory panel and Reader view.
 - **Note names**: on an official or Pro tab, the names of the notes as UG's player plays them, above the playback line. They stay on the score, so you can read back what was played.
