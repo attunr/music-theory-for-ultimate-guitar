@@ -123,19 +123,22 @@
       --soft: oklch(55.4% 0.046 257.417); --line: oklch(92.9% 0.013 255.508); --row: oklch(96.8% 0.007 247.896);
       --chord: oklch(50% 0.134 242.749); --hi: oklch(50% 0.134 242.749); --rn: oklch(50.8% 0.118 165.612); --out: oklch(58.6% 0.253 17.585);
       --link: oklch(50% 0.134 242.749); --tool: #fff; --notes: oklch(44.6% 0.043 257.281);
-      --btn: #fff; --btn-line: oklch(86.9% 0.022 252.894); --btn-hover: oklch(96.8% 0.007 247.896); --on: oklch(50% 0.134 242.749); }
+      --btn: #fff; --btn-line: oklch(86.9% 0.022 252.894); --btn-hover: oklch(96.8% 0.007 247.896); --on: oklch(50% 0.134 242.749);
+      --warn: oklch(55.4% 0.135 66.442); }
     @media (prefers-color-scheme: dark) {
       :host(:not([data-theme="light"])) { --bg: oklch(12.9% 0.042 264.695); --ink: oklch(92.9% 0.013 255.508); --head: oklch(98.4% 0.003 247.858);
         --soft: oklch(75.4% 0.04 256.788); --line: oklch(31.4% 0.041 260.031); --row: oklch(27.9% 0.041 260.031);
         --chord: oklch(82.8% 0.111 230.318); --hi: oklch(82.8% 0.111 230.318); --rn: oklch(84.5% 0.143 164.978); --out: oklch(81% 0.117 11.638);
         --link: oklch(74.6% 0.16 232.661); --tool: oklch(20.8% 0.042 265.755); --notes: oklch(86.9% 0.022 252.894);
-        --btn: oklch(20.8% 0.042 265.755); --btn-line: oklch(43.2% 0.044 257.287 / .8); --btn-hover: oklch(27.9% 0.041 260.031); --on: oklch(95.1% 0.026 236.824); }
+        --btn: oklch(20.8% 0.042 265.755); --btn-line: oklch(43.2% 0.044 257.287 / .8); --btn-hover: oklch(27.9% 0.041 260.031); --on: oklch(95.1% 0.026 236.824);
+        --warn: oklch(90.5% 0.182 98.111); }
     }
     :host([data-theme="dark"]) { --bg: oklch(12.9% 0.042 264.695); --ink: oklch(92.9% 0.013 255.508); --head: oklch(98.4% 0.003 247.858);
       --soft: oklch(75.4% 0.04 256.788); --line: oklch(31.4% 0.041 260.031); --row: oklch(27.9% 0.041 260.031);
       --chord: oklch(82.8% 0.111 230.318); --hi: oklch(82.8% 0.111 230.318); --rn: oklch(84.5% 0.143 164.978); --out: oklch(81% 0.117 11.638);
       --link: oklch(74.6% 0.16 232.661); --tool: oklch(20.8% 0.042 265.755); --notes: oklch(86.9% 0.022 252.894);
-      --btn: oklch(20.8% 0.042 265.755); --btn-line: oklch(43.2% 0.044 257.287 / .8); --btn-hover: oklch(27.9% 0.041 260.031); --on: oklch(95.1% 0.026 236.824); }
+      --btn: oklch(20.8% 0.042 265.755); --btn-line: oklch(43.2% 0.044 257.287 / .8); --btn-hover: oklch(27.9% 0.041 260.031); --on: oklch(95.1% 0.026 236.824);
+        --warn: oklch(90.5% 0.182 98.111); }
     /* The app's chrome on a control (src/app/decor.css .metal-btn): a light top edge and a faint sheen down its face. */
     :host { --chrome-hi: color-mix(in oklab, white 80%, oklch(90.1% 0.058 230.902)); --chrome-lo: color-mix(in oklab, oklch(12.9% 0.042 264.695) 70%, oklch(39.1% 0.09 240.876)); }
     .chrome { background-image: linear-gradient(180deg, color-mix(in oklab, var(--chrome-hi) 10%, transparent), transparent 55%, color-mix(in oklab, var(--chrome-lo) 18%, transparent));
@@ -150,6 +153,9 @@
       font: 600 10px/1.3 system-ui, sans-serif; }
     .scrolling .nb { display: none; }
     .scrolling .lnote { cursor: default; }
+    .picking .sheet [data-row] { cursor: pointer; border-radius: 4px; }
+    .picking .sheet [data-row]:hover { background: var(--row); }
+    .picking .sheet .nb { display: none; }
     .bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
     /* The bar is the app's own button (src/components/ui Button): slate-900 with a slate-700 edge and the chrome, sky when on. */
     .bar { --b-bg: oklch(20.8% 0.042 265.755); --b-hover: oklch(27.9% 0.041 260.031); --b-line: oklch(43.2% 0.044 257.287 / .8);
@@ -236,7 +242,9 @@
     .glbl { position: absolute; top: 0; left: 9px; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px;
       padding: 0 5px; background: var(--tool); color: var(--soft); font-weight: 600; font-size: 11px; line-height: 1; white-space: nowrap; }
     .grp .chk { display: inline-flex; align-items: center; gap: 6px; margin: 0 4px 0 6px; cursor: pointer; }
-    .glbl .hint { font-weight: 400; }
+    /* A warning for the section, set in its bottom border the way the name sits in the top one. */
+    .grp .hint { position: absolute; bottom: 0; left: 9px; transform: translateY(50%); padding: 1px 6px; border: 1px solid var(--warn);
+      border-radius: 6px; background: color-mix(in oklab, var(--warn) 12%, var(--tool)); color: var(--warn); font-size: 11px; line-height: 1.2; white-space: nowrap; }
     .ctl output { min-width: 26px; white-space: nowrap; text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; }
     .close { width: 32px; padding: 0; color: var(--soft); }
     .close:hover { color: var(--ink); }
@@ -582,13 +590,14 @@
           <output id="tVal">${t > 0 ? "+" + t : t}</output>
           <button type="button" id="tUp" aria-label="Transpose up a semitone">${icon("plus", 14)}</button></div>
         <div class="ctl grp" role="group" aria-label="Notes"><span class="glbl">Notes</span>
+          <button type="button" id="pickBtn" aria-pressed="false">${icon("pencil", 14)}<span>Add a note</span></button>
           <button type="button" id="snoteBtn" aria-pressed="false" aria-controls="snote">${icon("sticky-note", 14)}<span>Song note</span></button></div>
         <div class="ctl grp" role="group" aria-label="Text"><span class="glbl">Text</span>
           <button type="button" id="aDown" aria-label="Smaller text" title="Smaller text">${icon("a-arrow-down")}</button>
           <button type="button" id="aUp" aria-label="Larger text" title="Larger text">${icon("a-arrow-up")}</button>
           <button type="button" id="aReset" aria-label="Reset text size" title="Reset text size">${icon("rotate-ccw", 14)}</button>
           <label class="chk"><input type="checkbox" id="rTwoRows" ${prefs.twoRows ? "checked" : ""}> Two rows per line</label></div>
-        <div class="ctl grp" role="group" aria-label="Metronome/drums"><span class="glbl">${icon("metronome", 12)}Metronome/drums${song.bpm ? "" : `<span class="hint" title="This tab doesn't give a tempo, so set your own.">· No tempo in this tab</span>`}</span>
+        <div class="ctl grp" role="group" aria-label="Metronome/drums"><span class="glbl">${icon("metronome", 12)}Metronome/drums</span>${song.bpm ? "" : `<span class="hint" title="This tab doesn't give a tempo, so set your own.">No tempo in this tab</span>`}
           <button type="button" id="metro" aria-pressed="${metroOn}">${metroLabel(metroOn)}</button>
           <button type="button" id="bpmDown" aria-label="Metronome slower">${icon("minus", 14)}</button>
           <output id="bpm"></output>
@@ -613,6 +622,8 @@
     drawSongNote();
     r.classList.toggle("scrolling", scrolling);
     $("snoteBtn").onclick = () => showSongNote($("snote").hidden, true);
+    $("pickBtn").onclick = () => setPicking(!picking);
+    setPicking(false);
     $("tDown").onclick = () => transpose(-1);
     $("tUp").onclick = () => transpose(1);
     $("aDown").onclick = () => textSize(-1);
@@ -645,6 +656,8 @@
       hidePopSoon();
     };
     sheet.onclick = (e) => {
+      const at = picking && e.target.closest?.("[data-row]");
+      if (at) { setPicking(false); hidePop(); editLine(Number(at.dataset.row)); return; }
       const n = e.target.closest?.(".nb, .lnote");
       if (n) { hidePop(); editLine(Number(n.closest("[data-row]").dataset.row)); return; }
       const c = e.target.closest?.(".c");
@@ -1027,6 +1040,19 @@
     showSongNote(!!(notes?.song.trim() || stale || lostNotes.length) || !box.hidden && !!notes);
   }
 
+  // Add a note: the next click on any word of the sheet opens a note under that word's line. Escape, a second press,
+  // or Autoscroll starting leaves it.
+  let picking = false;
+  function setPicking(on) {
+    picking = on && !!notes && !scrolling;
+    const b = $("pickBtn");
+    if (!b) return;
+    $("reader").classList.toggle("picking", picking);
+    b.setAttribute("aria-pressed", String(picking));
+    b.innerHTML = `${icon(picking ? "x" : "pencil", 14)}<span>${picking ? "Click any word…" : "Add a note"}</span>`;
+    b.title = picking ? "Click a word in the tab to put a note under its line. Press again or Escape to cancel." : "";
+  }
+
   function showSongNote(open, focus = false) {
     $("snote").hidden = !open;
     $("snoteBtn").setAttribute("aria-pressed", String(open));
@@ -1111,6 +1137,7 @@
     carry = 0;
     drawScrollBtn();
     $("reader").classList.toggle("scrolling", on); // no notes are added or changed while it scrolls
+    if (on) setPicking(false);
     if ($("snoteText")) $("snoteText").readOnly = on;
     $("scroll").setAttribute("aria-pressed", String(on));
     $("speedCtl").hidden = !on;
@@ -1455,6 +1482,7 @@
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || $("reader").hidden) return;
       if ($("mcfg") && !$("mcfg").hidden) showCfg(false);
+      else if (picking) setPicking(false);
       else setReader(false);
     });
     // In Reader view, Space plays: it starts Autoscroll and the Metronome together, and stops both. It's caught before
