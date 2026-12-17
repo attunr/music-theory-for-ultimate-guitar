@@ -172,11 +172,9 @@
     .wrap > * { pointer-events: auto; }
     kbd { margin-left: 2px; padding: 1px 5px; border: 1px solid currentColor; border-radius: 5px; opacity: .6;
       font: 600 10px/1.3 system-ui, sans-serif; }
-    .scrolling .nb { display: none; }
     .scrolling .lnote { cursor: default; }
     .picking .sheet [data-row] { cursor: pointer; border-radius: 4px; }
     .picking .sheet [data-row]:hover { background: var(--row); }
-    .picking .sheet .nb { display: none; }
     .bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
     /* The bar is the app's own button (src/components/ui Button): slate-900 with a slate-700 edge and the chrome, sky when on. */
     .bar { --b-bg: oklch(20.8% 0.042 265.755); --b-hover: oklch(27.9% 0.041 260.031); --b-line: oklch(43.2% 0.044 257.287 / .8);
@@ -239,6 +237,7 @@
     .x:hover { color: var(--ink); background: var(--row); }
 
     /* Reader view: the tab drawn again from UG's data, big and calm. */
+    .reader, .sheet { outline: none; } /* scrollers Chrome makes focusable: no ring when clicked */
     .reader { position: fixed; inset: 0; z-index: 2147482000; overflow: auto; background: var(--bg); color: var(--ink);
       font: 15px/1.5 system-ui, -apple-system, sans-serif; overscroll-behavior: contain; }
     .tools { position: sticky; top: 0; z-index: 1; background: var(--tool); border-bottom: 1px solid var(--line); padding: 10px 16px; }
@@ -289,15 +288,9 @@
     .sheet .c { cursor: pointer; padding: .35em .3em; margin: -.35em -.3em; border-radius: 4px; }
     .sheet .c::before { left: .3em; bottom: calc(100% - .35em); }
     .sheet .c.on { background: color-mix(in oklab, var(--chord) 14%, transparent); }
-    /* Notes: the song's note above the sheet, a line's note under its line, and a pencil in the margin to add one. */
+    /* Notes: the song's note above the sheet, a line's note under its line. */
     .sheet { padding-left: 44px; }
     .ln, .pair, .sec { position: relative; }
-    .nb { position: absolute; left: -34px; top: 0; display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
-      border: 0; border-radius: 6px; background: none; color: var(--soft); cursor: pointer; opacity: 0; transition: opacity .15s; }
-    .cl > .nb { top: .8em; }
-    [data-row]:hover > .nb, .nb:focus-visible { opacity: 1; }
-    .nb:hover { color: var(--ink); background: var(--row); }
-    @media (hover: none) { .nb { opacity: .4; } }
     .lnote { display: block; width: fit-content; max-width: min(60ch, 100%); margin: .15em 0 .5em; padding: 2px 8px;
       border-left: 3px solid var(--chord); border-radius: 0 6px 6px 0; background: var(--row); color: var(--ink);
       font: 400 .8em/1.4 system-ui, -apple-system, sans-serif; white-space: pre-wrap; text-transform: none; letter-spacing: 0; cursor: text; }
@@ -392,7 +385,7 @@
     .box .nut { stroke: var(--ink); stroke-width: 3; }
   </style>
   <div class="marks" id="marks"></div>
-  <div class="reader" id="reader" hidden></div>
+  <div class="reader" id="reader" tabindex="-1" hidden></div>
   <div class="pop" id="pop" role="group" aria-label="Chord" hidden></div>
   <div class="tip" id="tip" role="tooltip" hidden></div>
   <div class="liked" id="liked" role="dialog" aria-label="Liked songs" hidden></div>
@@ -631,12 +624,11 @@
     const rows = sheetRows();
     const placed = placeNotes(rows);
     lostNotes = placed.lost;
-    // A piece of the sheet as the row it starts on: its note under it, and the pencil to add one.
+    // A piece of the sheet as the row it starts on, its note under it.
     const row = (cls, inner, i) => {
       const n = placed.at.get(i);
       const note = n ? `<span class="lnote" title="Edit the note">${esc(n.note)}</span>` : "";
-      const pen = notes && !n ? `<button type="button" class="nb" aria-label="Add a note to this line" title="Add a note">${icon("pencil", 14)}</button>` : "";
-      return `<div class="${cls}" data-row="${i}">${inner}${note}${pen}</div>`;
+      return `<div class="${cls}" data-row="${i}">${inner}${note}</div>`;
     };
     // Each piece of the sheet, and whether it's a lyric line (with its chord line above it, if it has one): with
     // Two rows per line on, lyric lines that follow each other sit two to a row.
@@ -759,7 +751,7 @@
       </div></div>
       ${song.name || song.artist ? `<header class="songhead">${song.name ? `<h2>${esc(song.name)}</h2>` : ""}${song.artist ? `<p>${esc(song.artist)}</p>` : ""}</header>` : ""}
       <div class="snote" id="snote" hidden></div>
-      <div class="sheet" id="sheet"></div>`;
+      <div class="sheet" id="sheet" tabindex="-1"></div>`;
     drawSheet();
     drawSongNote();
     r.classList.toggle("scrolling", scrolling);
@@ -801,7 +793,7 @@
     sheet.onclick = (e) => {
       const at = picking && e.target.closest?.("[data-row]");
       if (at) { setPicking(false); hidePop(); editLine(Number(at.dataset.row)); return; }
-      const n = e.target.closest?.(".nb, .lnote");
+      const n = e.target.closest?.(".lnote");
       if (n) { hidePop(); editLine(Number(n.closest("[data-row]").dataset.row)); return; }
       const c = e.target.closest?.(".c");
       if (c) showPop(c);
@@ -1213,7 +1205,7 @@
     if (!el) return;
     const rows = sheetRows();
     const n = placeNotes(rows).at.get(i);
-    el.querySelector(".lnote, .nb")?.remove();
+    el.querySelector(".lnote")?.remove();
     const ed = document.createElement("textarea");
     ed.className = "lnote-ed";
     ed.maxLength = LINE_NOTE_MAX;
