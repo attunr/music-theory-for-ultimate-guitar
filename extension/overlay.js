@@ -324,6 +324,14 @@
       font: 600 13px/1 system-ui, sans-serif; padding: 0 6px; }
     .mrow select:disabled { opacity: .5; }
     .pop i { font-style: normal; color: var(--soft); font-size: 11px; }
+    /* A note's number when the note is outside the key: rose, and pointing at it (or focusing it) says why. */
+    :is(td.notes, .pop) i.off { color: var(--out); text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+    .tip { position: fixed; z-index: 2147482600; max-width: min(280px, calc(100vw - 16px)); background: var(--tool); color: var(--ink);
+      border: 1px solid var(--out); border-radius: 8px; padding: 6px 9px; box-shadow: 0 8px 24px -8px rgb(0 0 0 / .45);
+      font: 12px/1.45 system-ui, -apple-system, sans-serif; pointer-events: none; }
+    .tip p { margin: 0; }
+    .tip p + p { margin-top: 3px; }
+    .tip b { color: var(--out); }
     .box .dot { fill: var(--chord); }
     .box .fn { fill: var(--tool); font: 700 8px system-ui, sans-serif; }
     .box .mk { fill: none; stroke: var(--soft); stroke-width: 1.2; }
@@ -334,6 +342,7 @@
   <div class="marks" id="marks"></div>
   <div class="reader" id="reader" hidden></div>
   <div class="pop" id="pop" role="group" aria-label="Chord" hidden></div>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
   <div class="wrap">
     <div class="panel" id="panel" hidden></div>
     <div class="now" id="now" hidden><span class="lbl">Playing</span><output id="nowNotes"></output></div>
@@ -371,6 +380,83 @@
     return T.findShift(song.chords, shownSpans().map((s) => s.dataset.name), shift) ?? shift;
   }
 
+  // ---------------------------------------------------------------- notes outside the key
+
+  // A chord's notes, each with its number in the key. A note outside the key gets a rose number that explains itself
+  // when pointed at: which note of the key it moves, and the nearest numbers that are in the key. Its number follows
+  // its letter (F♯ in C is ♯4, not ♭5), so it names the note of the key it moves.
+  function noteList(notes, outside, key) {
+    return notes
+      .map((x) => {
+        if (!outside.includes(x.name)) return `${esc(x.name)} <i>${esc(x.degree)}</i>`;
+        const o = offKey(x, key);
+        return `${esc(x.name)} <i class="off" tabindex="0" data-tip="${esc(JSON.stringify(o.lines))}">${esc(o.deg)}</i>`;
+      })
+      .join("&nbsp; ");
+  }
+
+  const LETTERS = "CDEFGAB";
+  const LETTER_PCS = [0, 2, 4, 5, 7, 9, 11];
+  const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10];
+  const ORD = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th"];
+  const accs = (n) => (n < 0 ? "♭".repeat(-n) : "♯".repeat(n));
+
+  // The key's seven notes, spelled one letter each, with their numbers counted from the major scale like the chords'.
+  function keyScale(key) {
+    const first = LETTERS.indexOf(T.keyLabelOf(key)[0]);
+    return (key.minor ? MINOR : MAJOR).map((st, d) => {
+      const letter = (first + d) % 7, pc = mod12(key.pc + st);
+      return { d, pc, letter, name: LETTERS[letter] + accs(((pc - LETTER_PCS[letter] + 18) % 12) - 6), deg: accs(st - MAJOR[d]) + (d + 1) };
+    });
+  }
+
+  // Why a note is outside the key, and the closest numbers in it: the note of the key with the same letter first
+  // (the one this note moves a half step), then the other one a half step away.
+  function offKey(note, key) {
+    const label = T.keyLabelOf(key);
+    const pc = T.notePc(note.name);
+    const scale = keyScale(key);
+    const letter = LETTERS.indexOf(note.name[0]);
+    let deg = note.degree;
+    if (pc != null && letter >= 0) {
+      const d = (letter - LETTERS.indexOf(label[0]) + 7) % 7;
+      deg = accs(mod12(pc - key.pc - MAJOR[d] + 6) - 6) + (d + 1);
+    }
+    const lines = [`<b>${esc(note.name)} (${esc(deg)})</b> is not in ${esc(label)}.`];
+    if (pc == null) return { deg, lines };
+    const same = scale.find((s) => s.letter === letter);
+    const by = same ? ((pc - same.pc + 18) % 12) - 6 : 0;
+    const near = scale
+      .filter((s) => mod12(s.pc - pc) === 1 || mod12(s.pc - pc) === 11)
+      .sort((x, y) => (y === same) - (x === same));
+    if (Math.abs(by) === 1)
+      lines.push(`The key's ${ORD[same.d]} note is ${esc(same.name)} (${esc(same.deg)}). ${esc(note.name)} is a half step ${by > 0 ? "above" : "below"} it, so it isn't one of the key's seven notes.`);
+    else if (near.length === 2) {
+      const [lo, hi] = [...near].sort((x, y) => mod12(x.pc - pc) === 11 ? -1 : 1);
+      lines.push(`The key goes from ${esc(lo.name)} straight to ${esc(hi.name)}, a whole step, and ${esc(note.name)} falls between them.`);
+    }
+    if (near.length)
+      lines.push(`Closest in the key: ${near.map((s) => `<b>${esc(s.deg)}</b> (${esc(s.name)}), a half step ${mod12(s.pc - pc) === 1 ? "up" : "down"}`).join(", or ")}.`);
+    return { deg, lines };
+  }
+
+  // One tooltip for every number outside the key, placed under it (or above, near the bottom of the window).
+  function showTip(el) {
+    const tip = $("tip");
+    tip.innerHTML = JSON.parse(el.dataset.tip).map((l) => `<p>${l}</p>`).join("");
+    tip.hidden = false;
+    const b = el.getBoundingClientRect();
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + "px";
+    tip.style.top = (b.bottom + h + 10 > innerHeight ? b.top - h - 6 : b.bottom + 6) + "px";
+  }
+  const hideTip = () => { $("tip").hidden = true; };
+  const tipOf = (e) => e.target.closest?.("i.off[data-tip]");
+  root.addEventListener("pointerover", (e) => { const el = tipOf(e); if (el) showTip(el); });
+  root.addEventListener("pointerout", (e) => { if (tipOf(e)) hideTip(); });
+  root.addEventListener("focusin", (e) => { const el = tipOf(e); if (el) showTip(el); });
+  root.addEventListener("focusout", (e) => { if (tipOf(e)) hideTip(); });
+
   // ---------------------------------------------------------------- the theory panel
 
   function render() {
@@ -399,7 +485,7 @@
     const tuning = song.tuning?.value ? `${song.tuning.name ? song.tuning.name + ": " : ""}${song.tuning.value}` : "not given";
     const rows = a.chords
       .map((c) => `<tr class="${c.outside.length ? "out" : ""}"><td class="sym">${esc(c.sym)}</td><td class="rn">${esc(c.roman)}</td>
-        <td class="notes">${c.notes.map((n) => `${esc(n.name)} <i>${esc(n.degree)}</i>`).join("&nbsp; ")}
+        <td class="notes">${noteList(c.notes, c.outside, a.shapes)}
         ${c.outside.length ? `<div class="out-note">${esc(c.outside.join(", "))} ${c.outside.length > 1 ? "are" : "is"} outside the key</div>` : ""}</td></tr>`)
       .join("");
     const tonic = a.shapes.name.split(" ")[0];
@@ -469,6 +555,7 @@
   function toggle() {
     const open = $("panel").hidden;
     $("panel").hidden = !open;
+    hideTip();
     $("pill").setAttribute("aria-expanded", String(open));
     prefs.open = open;
     savePrefs();
@@ -720,7 +807,7 @@
         <span class="in">in ${esc(T.keyLabelOf(key))}</span></div>
       <div class="body${box ? "" : " nobox"}">${box}<div>
         ${n.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
-        <div class="notes">${n.notes.map((x) => `${esc(x.name)} <i>${esc(x.degree)}</i>`).join("&nbsp; ")}</div>
+        <div class="notes">${noteList(n.notes, n.outside, key)}</div>
         ${n.outside.length ? `<div class="out-note">${esc(n.outside.join(", "))} ${n.outside.length > 1 ? "are" : "is"} outside the key</div>` : ""}
       </div></div>`;
     pop.hidden = false;
@@ -819,6 +906,7 @@
     clearTimeout(popHideT);
     clearTimeout(popSwitchT);
     $("pop").hidden = true;
+    hideTip();
     popEl?.classList.remove("on");
     popEl = null;
   };
