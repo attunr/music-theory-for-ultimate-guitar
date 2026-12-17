@@ -50,6 +50,20 @@
     return text;
   }
 
+  // The tempo UG draws in its "Strumming pattern" section ("Whole song 74 bpm"). An official tab's store has no
+  // strummings: UG fetches them for its Chords view and only draws them there. 0 when there's none on the page.
+  function readPageBpm() {
+    for (const h of document.querySelectorAll("h1, h2, h3, h4, h5, h6")) {
+      if (!/strumming/i.test(h.textContent)) continue;
+      let box = h.parentElement;
+      for (let i = 0; box && i < 4; i++, box = box.parentElement) {
+        const m = box.textContent.match(/(\d{2,3})\s*bpm/i);
+        if (m) return Number(m[1]);
+      }
+    }
+    return 0;
+  }
+
   function readSong() {
     const d = window.UGAPP?.store?.page?.data;
     if (!d?.tab) return null;
@@ -70,7 +84,8 @@
       tonality: meta.tonality || d.tab.tonality_name || "",
       capo: Number(meta.capo) || 0,
       tuning: meta.tuning || null,
-      bpm: (d.tab_view?.strummings || []).map((s) => Number(s?.bpm)).find((b) => b > 0) || 0, // the tempo of its strumming patterns
+      // the tempo of its strumming patterns, from the store or, for an official tab, from its Chords view
+      bpm: (d.tab_view?.strummings || []).map((s) => Number(s?.bpm)).find((b) => b > 0) || readPageBpm(),
       // beats in a bar, from a strumming pattern's time signature ("3/4"); 4 when none gives one
       beats: (d.tab_view?.strummings || []).map((s) => parseInt(String(s?.time_signature ?? ""), 10)).find((n) => n >= 2 && n <= 12) || 4,
       content: content || "",
@@ -249,8 +264,9 @@
       padding: 0 5px; background: var(--tool); color: var(--soft); font-weight: 600; font-size: 11px; line-height: 1; white-space: nowrap; }
     .grp .chk { display: inline-flex; align-items: center; gap: 6px; margin: 0 4px 0 6px; cursor: pointer; }
     /* A warning for the section, set in its bottom border the way the name sits in the top one. */
-    .grp .hint { position: absolute; bottom: 0; left: 9px; transform: translateY(50%); padding: 1px 6px; border: 1px solid var(--warn);
-      border-radius: 6px; background: color-mix(in oklab, var(--warn) 12%, var(--tool)); color: var(--warn); font-size: 11px; line-height: 1.2; white-space: nowrap; }
+    .grp .hint { position: absolute; bottom: 0; left: 9px; transform: translateY(50%); padding: 0 5px;
+      background: var(--tool); color: var(--warn); font-weight: 600; font-size: 11px; line-height: 1; white-space: nowrap; }
+    .grp:has(> .hint) { padding-bottom: 8px; }
     .ctl output { min-width: 26px; white-space: nowrap; text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; }
     .close { width: 32px; padding: 0; color: var(--soft); }
     .close:hover { color: var(--ink); }
@@ -1857,6 +1873,7 @@
           clearMarks();
           if (!$("reader").hidden) setReader(false);
         }
+        if (song && !song.bpm) song.bpm = readPageBpm(); // UG may draw the strumming after the chord sheet
         const before = shift;
         if (!song || song.needsChordsView || currentShift() !== before) refresh();
         else badge(analysis);
