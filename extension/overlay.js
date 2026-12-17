@@ -1,7 +1,8 @@
 // attunr on a UG tab page: the key, capo and tuning, each chord's number in the key, the scales that fit, a reader
 // view built from the tab's own data, autoscroll, and the names of the notes as UG's player plays an official or Pro tab.
 // Runs in the page (MAIN world) so it can read UG's data store, after theory.js (built from musickit) has set
-// window.MusickitTheory. Everything stays in this page: nothing is sent anywhere.
+// window.MusickitTheory. Everything stays in this page: nothing is sent anywhere. Reader view's Liked songs asks the
+// extension (store.js, then background.js) for the list on your UG My tabs page.
 //
 // Source: musickit scripts/ug-theory/overlay.js. `npm run ug-theory` copies it into the attunr extension. It runs once
 // a page: the first run sets window.__mkOverlay and any second copy stops.
@@ -64,6 +65,8 @@
       rev: String(wiki?.revision_id ?? d.tab.date_update ?? ""),
       updated: Number(wiki?.date || d.tab.date_update) || 0,
       title: `${d.tab.artist_name || ""} – ${d.tab.song_name || ""}`,
+      name: d.tab.song_name || "",
+      artist: d.tab.artist_name || "",
       tonality: meta.tonality || d.tab.tonality_name || "",
       capo: Number(meta.capo) || 0,
       tuning: meta.tuning || null,
@@ -95,6 +98,9 @@
     square: '<rect width="18" height="18" x="3" y="3" rx="2"/>',
     music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
     x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    heart: '<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>',
+    search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+    "refresh-cw": '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
     minus: '<path d="M5 12h14"/>',
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
     monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
@@ -230,11 +236,11 @@
     .title p { margin: 0; color: var(--soft); font-size: 13px; }
     .title b { color: var(--ink); font-weight: 600; }
     .ctl { display: flex; align-items: center; gap: 4px; color: var(--soft); font-size: 13px; }
-    .ctl button, .close { display: inline-grid; grid-auto-flow: column; place-items: center; gap: 5px; border: 1px solid var(--btn-line);
+    .ctl button, .close, .lkb { display: inline-grid; grid-auto-flow: column; place-items: center; gap: 5px; border: 1px solid var(--btn-line);
       background-color: var(--btn); color: var(--ink); border-radius: 8px; min-width: 32px; height: 32px; padding: 0 8px;
       font: 600 13px/1 system-ui, sans-serif; cursor: pointer; transition: background-color .15s, transform .15s; }
-    .ctl button:hover, .close:hover { background-color: var(--btn-hover); }
-    .ctl button:active, .close:active { transform: scale(.96); }
+    .ctl button:hover, .close:hover, .lkb:hover { background-color: var(--btn-hover); }
+    .ctl button:active, .close:active, .lkb:active { transform: scale(.96); }
     .ctl button[aria-pressed="true"] { border-color: oklch(68.5% 0.169 237.323 / .6); background-color: color-mix(in oklab, oklch(68.5% 0.169 237.323) 15%, var(--btn)); color: var(--on); }
     .ctl .lbl { display: inline-flex; align-items: center; gap: 5px; }
     /* The toolbar's sections: each a rounded box with its name set in the top border, so the name takes no room in the row. */
@@ -282,6 +288,10 @@
     .lnote-ed, .snote textarea { display: block; field-sizing: content; box-sizing: border-box; border: 1px solid var(--btn-line);
       border-radius: 8px; background: var(--bg); color: var(--ink); font: 400 14px/1.45 system-ui, -apple-system, sans-serif; padding: 6px 8px; resize: none; }
     .lnote-ed { width: min(60ch, 100%); min-height: 2.4em; margin: .15em 0 .5em; font-size: .8em; text-transform: none; letter-spacing: 0; }
+    /* The song's name and its artist, above the song note and the sheet. */
+    .songhead { max-width: 980px; margin: 24px auto 0; padding: 0 16px 0 44px; box-sizing: border-box; }
+    .songhead h2 { margin: 0; color: var(--head); font: 700 26px/1.2 system-ui, -apple-system, sans-serif; letter-spacing: -.01em; }
+    .songhead p { margin: 4px 0 0; color: var(--soft); font-size: 15px; }
     .snote { max-width: 980px; margin: 16px auto 0; padding: 0 16px 0 44px; box-sizing: border-box; display: grid; gap: 8px; }
     .snote textarea { width: 100%; min-height: 4.5em; }
     .snote .stale, .snote .lost { margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--soft); font-size: 13px; }
@@ -332,6 +342,32 @@
     .tip p { margin: 0; }
     .tip p + p { margin-top: 3px; }
     .tip b { color: var(--out); }
+    /* Liked songs: your UG liked songs in a panel on the right of Reader view, all of them, with a search. */
+    .lkb[aria-expanded="true"] { border-color: oklch(68.5% 0.169 237.323 / .6); color: var(--on);
+      background-color: color-mix(in oklab, oklch(68.5% 0.169 237.323) 15%, var(--btn)); }
+    .liked { position: fixed; top: 0; right: 0; bottom: 0; z-index: 2147482100; width: min(400px, 100vw); display: flex; flex-direction: column;
+      background: var(--tool); color: var(--ink); border-left: 1px solid var(--line); box-shadow: -12px 0 36px -12px rgb(0 0 0 / .35);
+      font: 14px/1.4 system-ui, -apple-system, sans-serif; }
+    .liked[hidden] { display: none; }
+    .lk-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 16px; }
+    .lk-head h2 { flex: 1; margin: 0; font: 650 16px/1.2 system-ui, sans-serif; color: var(--head); }
+    .lk-head h2 span { color: var(--soft); font-weight: 500; font-size: 13px; }
+    .lk-find { display: flex; gap: 8px; align-items: center; padding: 0 12px 10px 16px; border-bottom: 1px solid var(--line); }
+    .lk-q { flex: 1; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: 1px solid var(--btn-line);
+      border-radius: 8px; background: var(--bg); color: var(--soft); }
+    .lk-q:focus-within { border-color: oklch(68.5% 0.169 237.323); }
+    .lk-q input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); font: 14px system-ui, sans-serif; }
+    .lk-list { flex: 1; overflow: auto; margin: 0; padding: 6px 8px 24px; list-style: none; overscroll-behavior: contain; }
+    .lk-list li { margin: 0; }
+    .lk-list a { display: block; padding: 7px 8px; border-radius: 8px; color: inherit; text-decoration: none; outline: 0; }
+    .lk-list a:hover, .lk-list a:focus-visible { background: var(--row); }
+    .lk-list a:focus-visible { box-shadow: inset 0 0 0 2px oklch(68.5% 0.169 237.323 / .7); }
+    .lk-list a[aria-current="page"] { background: color-mix(in oklab, oklch(68.5% 0.169 237.323) 14%, var(--tool)); }
+    .lk-list .s { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lk-list .a { display: block; color: var(--soft); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lk-list mark { background: color-mix(in oklab, var(--warn) 28%, transparent); color: inherit; border-radius: 2px; }
+    .lk-msg { margin: 0; padding: 16px; color: var(--soft); }
+    .lk-msg a { color: var(--link); }
     .box .dot { fill: var(--chord); }
     .box .fn { fill: var(--tool); font: 700 8px system-ui, sans-serif; }
     .box .mk { fill: none; stroke: var(--soft); stroke-width: 1.2; }
@@ -343,11 +379,12 @@
   <div class="reader" id="reader" hidden></div>
   <div class="pop" id="pop" role="group" aria-label="Chord" hidden></div>
   <div class="tip" id="tip" role="tooltip" hidden></div>
+  <div class="liked" id="liked" role="dialog" aria-label="Liked songs" hidden></div>
   <div class="wrap">
     <div class="panel" id="panel" hidden></div>
     <div class="now" id="now" hidden><span class="lbl">Playing</span><output id="nowNotes"></output></div>
     <div class="bar">
-      <button class="pill chrome" id="readerBtn" type="button" aria-pressed="false">${icon("book-open")}<span>Reader view</span></button>
+      <button class="pill chrome" id="readerBtn" type="button" aria-pressed="false" aria-keyshortcuts="R" title="Reader view (R)">${icon("book-open")}<span>Reader view</span><kbd>R</kbd></button>
       <div class="group">
         <button class="pill" id="scroll" type="button" aria-pressed="false">${icon("chevrons-down")}<span>Autoscroll</span></button>
         <span id="speedCtl" hidden style="display:flex;align-items:center">
@@ -669,8 +706,9 @@
     r.innerHTML = `
       <div class="tools"><div class="tools-in">
         <div class="title"><h1>${esc(song.title)}</h1><p id="rKey">${readerKeyLine()}</p></div>
-        <div class="corner">${themeHtml()}
-          <button type="button" class="close" id="rClose" aria-label="Close reader view" title="Close (Esc)">${icon("x", 18)}</button></div>
+        <div class="corner"><button type="button" class="lkb" id="likedBtn" aria-expanded="${!$("liked").hidden}" aria-controls="liked"
+          title="Your liked songs on Ultimate Guitar">${icon("heart", 15)}<span>Liked songs</span></button>${themeHtml()}
+          <button type="button" class="close" id="rClose" aria-label="Close reader view" title="Close (R)">${icon("x", 18)}</button></div>
         <div class="ctls">
         <div class="ctl grp" role="group" aria-label="Transpose"><span class="glbl">Transpose</span>
           <button type="button" id="tDown" aria-label="Transpose down a semitone">${icon("minus", 14)}</button>
@@ -703,6 +741,7 @@
         </div>
         <p class="nerr" id="nErr" role="alert" hidden></p>
       </div></div>
+      ${song.name || song.artist ? `<header class="songhead">${song.name ? `<h2>${esc(song.name)}</h2>` : ""}${song.artist ? `<p>${esc(song.artist)}</p>` : ""}</header>` : ""}
       <div class="snote" id="snote" hidden></div>
       <div class="sheet" id="sheet"></div>`;
     drawSheet();
@@ -717,6 +756,7 @@
     $("aUp").onclick = () => textSize(1);
     $("aReset").onclick = () => textSize(0, DEFAULT_SIZE);
     $("rClose").onclick = () => setReader(false);
+    $("likedBtn").onclick = () => showLiked($("liked").hidden);
     $("rTwoRows").onchange = (e) => setLayout({ twoRows: e.target.checked });
     bindTheme(r);
     $("metro").onclick = () => setMetronome(!metroOn);
@@ -959,9 +999,11 @@
       document.documentElement.style.overflow = "hidden";
       pausePlayer();
       loadNotes();
+      if (prefs.liked) getLiked(); // used before: have the list ready for the menu
       r.focus?.();
     } else {
       if (notesDirty) saveNotes();
+      showLiked(false);
       r.hidden = true;
       setMetronome(false);
       r.innerHTML = "";
@@ -1182,6 +1224,161 @@
       else if (e.key === "Escape") { e.preventDefault(); finish(false); }
     };
     ed.onblur = () => finish(true);
+  }
+
+  // ---------------------------------------------------------------- liked songs
+
+  // Your liked songs on UG, all of them in one list with a search, in a panel beside Reader view. The extension loads
+  // your My tabs page once (store.js asks background.js, which keeps the list for 10 minutes) and reads the list in it;
+  // the songs themselves load only when you open one. Opening one goes to its page, where Reader view opens again.
+  let liked = null; // { items, at } once loaded
+  let likedLoading = null;
+  let likedError = "";
+  let likedAsked = 0;
+  const likedWaiting = new Map();
+
+  addEventListener("message", (e) => {
+    if (e.source !== window || e.data?.mk !== "mk-liked-reply") return;
+    const w = likedWaiting.get(e.data.id);
+    if (!w) return;
+    likedWaiting.delete(e.data.id);
+    clearTimeout(w.timer);
+    if (e.data.ok && Array.isArray(e.data.value?.items)) w.ok(e.data.value);
+    else w.no(new Error(e.data.error || "no answer"));
+  });
+
+  function getLiked(fresh = false) {
+    if (likedLoading) return likedLoading;
+    likedLoading = new Promise((ok, no) => {
+      const id = ++likedAsked;
+      const timer = setTimeout(() => { likedWaiting.delete(id); no(new Error("Couldn't reach Ultimate Guitar")); }, 20000);
+      likedWaiting.set(id, { ok, no, timer });
+      postMessage({ mk: "mk-liked", id, fresh }, location.origin);
+    })
+      .then((v) => { liked = v; likedError = ""; })
+      .catch((err) => { likedError = err.message; })
+      .finally(() => { likedLoading = null; if (!$("liked").hidden) drawLiked(); });
+    return likedLoading;
+  }
+
+  function showLiked(open, back = false) {
+    const p = $("liked");
+    if (open === !p.hidden) return;
+    p.hidden = !open;
+    $("likedBtn")?.setAttribute("aria-expanded", String(open));
+    if (!open) {
+      p.innerHTML = "";
+      if (back) $("likedBtn")?.focus();
+      return;
+    }
+    hidePop();
+    if (!prefs.liked) { prefs.liked = true; savePrefs(); }
+    p.innerHTML = `
+      <div class="lk-head"><h2>Liked songs <span id="lkCount"></span></h2>
+        <button type="button" class="close" id="lkFresh" aria-label="Load the list again" title="Load the list again">${icon("refresh-cw", 15)}</button>
+        <button type="button" class="close" id="lkClose" aria-label="Close liked songs" title="Close (Esc)">${icon("x", 18)}</button></div>
+      <div class="lk-find">
+        <label class="lk-q">${icon("search", 15)}<input type="search" id="lkQ" placeholder="Search songs and artists" aria-label="Search your liked songs" autocomplete="off" spellcheck="false" value="${esc(prefs.likedQ || "")}"></label>
+        <span class="seg" role="group" aria-label="Order">${[["recent", "Recent"], ["az", "A–Z"]].map(([v, label]) =>
+          `<button type="button" data-order="${v}" aria-pressed="${(prefs.likedOrder || "recent") === v}" title="${v === "az" ? "By artist, then song" : "Newest liked first"}">${label}</button>`).join("")}</span>
+      </div>
+      <ul class="lk-list" id="lkList" aria-label="Your liked songs"></ul>`;
+    $("lkClose").onclick = () => showLiked(false, true);
+    $("lkFresh").onclick = () => { liked = null; drawLiked(); getLiked(true); };
+    for (const b of p.querySelectorAll("[data-order]")) b.onclick = () => {
+      prefs.likedOrder = b.dataset.order;
+      savePrefs();
+      for (const x of p.querySelectorAll("[data-order]")) x.setAttribute("aria-pressed", String(x === b));
+      drawLiked();
+    };
+    const q = $("lkQ");
+    q.oninput = () => { prefs.likedQ = q.value; savePrefs(); drawLiked(); };
+    q.onkeydown = (e) => {
+      const first = $("lkList").querySelector("a");
+      if (e.key === "ArrowDown" && first) { e.preventDefault(); first.focus(); }
+      else if (e.key === "Enter" && first) { e.preventDefault(); openLiked(first.href); }
+      // Esc clears the search, then closes the panel. (Keys typed here don't reach the page's own Esc.)
+      else if (e.key === "Escape") {
+        e.preventDefault();
+        if (q.value) { q.value = ""; q.oninput(); }
+        else showLiked(false, true);
+      }
+    };
+    // Up and down move through the list; up from the first song goes back to the search.
+    $("lkList").onkeydown = (e) => {
+      const a = e.target.closest?.("a");
+      if (!a || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+      e.preventDefault();
+      const li = e.key === "ArrowDown" ? a.parentElement.nextElementSibling : a.parentElement.previousElementSibling;
+      (li?.querySelector("a") || (e.key === "ArrowUp" ? q : a)).focus();
+    };
+    // A plain click opens the song here, after any unsaved note is saved; Cmd/Ctrl-click opens a new tab as usual.
+    $("lkList").onclick = (e) => {
+      const a = e.target.closest?.("a");
+      if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      openLiked(a.href);
+    };
+    drawLiked();
+    q.focus();
+    q.select();
+    if (!liked) getLiked();
+  }
+
+  async function openLiked(url) {
+    if (notesDirty) await saveNotes();
+    location.href = url;
+  }
+
+  // Lower case and without accents, so "beyonce" finds Beyoncé.
+  const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+  // The song's name with the searched words marked.
+  function marked(text, words) {
+    if (!words.length) return esc(text);
+    const f = fold(text);
+    const hit = new Array(text.length).fill(false);
+    for (const w of words) for (let i = f.indexOf(w); i >= 0; i = f.indexOf(w, i + 1)) hit.fill(true, i, i + w.length);
+    // fold() keeps one character for each of the name's (accents go, letters stay), except for rare letters that
+    // decompose into two: then mark nothing rather than the wrong letters.
+    if (f.length !== text.length) return esc(text);
+    let out = "", on = false;
+    for (let i = 0; i < text.length; i++) {
+      if (hit[i] !== on) { out += on ? "</mark>" : "<mark>"; on = hit[i]; }
+      out += esc(text[i]);
+    }
+    return out + (on ? "</mark>" : "");
+  }
+
+  function drawLiked() {
+    const list = $("lkList");
+    if (!list) return;
+    const count = $("lkCount");
+    const msg = (html) => { list.innerHTML = `<li><p class="lk-msg">${html}</p></li>`; count.textContent = ""; };
+    if (!liked) {
+      if (likedLoading || !likedError) return msg("Loading your liked songs…");
+      return msg(likedError === "signed-out"
+        ? `Sign in to Ultimate Guitar to see your liked songs, then press ${icon("refresh-cw", 13)} above.`
+        : `Your liked songs didn't load: ${esc(likedError)}. Press ${icon("refresh-cw", 13)} above to try again.`);
+    }
+    const words = fold(prefs.likedQ || "").split(/\s+/).filter(Boolean);
+    const all = liked.items;
+    let shown = words.length ? all.filter((t) => { const h = fold(`${t.song} ${t.artist} ${t.type}`); return words.every((w) => h.includes(w)); }) : all.slice();
+    if (prefs.likedOrder === "az")
+      shown.sort((a, b) => a.artist.localeCompare(b.artist, undefined, { sensitivity: "base" }) || a.song.localeCompare(b.song, undefined, { sensitivity: "base" }));
+    count.textContent = words.length ? `${shown.length} of ${all.length}` : String(all.length);
+    if (!all.length) return msg("You haven't liked any songs on Ultimate Guitar yet. Press the heart on a song's page to add it here.");
+    if (!shown.length) {
+      msg(`No liked song matches “${esc(prefs.likedQ.trim())}”.`);
+      count.textContent = `0 of ${all.length}`;
+      return;
+    }
+    list.innerHTML = shown.map((t) => {
+      const here = t.id === song?.id;
+      const kind = [t.type, t.version > 1 ? `ver ${t.version}` : ""].filter(Boolean).join(" · ");
+      return `<li><a href="${esc(t.url)}"${here ? ' aria-current="page"' : ""}><span class="s">${marked(t.song, words)}</span>
+        <span class="a">${marked(t.artist, words)}${kind ? ` · ${esc(kind)}` : ""}</span></a></li>`;
+    }).join("");
   }
 
   // ---------------------------------------------------------------- autoscroll
@@ -1557,22 +1754,62 @@
     badge(analysis);
   }
 
+  // UG sometimes opens a "Rate this tab" popup over the page, which covers the overlay and takes its clicks. It's
+  // hidden as soon as it shows: the outermost fixed box around that text (its backdrop with it), or the modal dialog
+  // holding it. A page that makes everything but its popup inert doesn't reach the overlay either.
+  function guardUgPopups() {
+    const RATE = /rate\s*this\s*tab/i; // textContent runs words of adjacent elements together
+    const hide = (el) => {
+      el.style.setProperty("display", "none", "important");
+      if (document.body.style.overflow === "hidden") document.body.style.overflow = ""; // the popup's scroll lock
+    };
+    const check = () => {
+      queued = false;
+      for (let el = host; el; el = el.parentElement) if (el.inert) el.inert = false;
+      for (const d of document.querySelectorAll("dialog[open]")) if (RATE.test(d.textContent)) { d.close(); hide(d); }
+      // The text in the tab's own "Please, rate this tab" at the end of the page sits in no fixed box, so it stays.
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let t; (t = walk.nextNode());) {
+        if (!/rate/i.test(t.data)) continue; // the rest of the words may sit in their own elements
+        let top = null; // the outermost fixed box, so the backdrop goes with the popup
+        for (let p = t.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).position === "fixed") top = p;
+        if (top && top.style.display !== "none" && RATE.test(top.textContent)) hide(top);
+      }
+    };
+    let queued = false;
+    new MutationObserver(() => { if (!queued) { queued = true; setTimeout(check, 200); } })
+      .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["inert", "open", "class", "style"] });
+    check();
+  }
+
   function start() {
     if (!readSong()) return; // not a tab page
     document.head.append(badgeCss);
     document.body.append(host);
+    guardUgPopups();
     setTheme(prefs.theme);
     $("pill").onclick = toggle;
     $("readerBtn").onclick = () => setReader($("reader").hidden);
     $("scroll").onclick = () => setScrolling(!scrolling);
     $("slower").onclick = () => setSpeed(-1);
     $("faster").onclick = () => setSpeed(1);
+    // Escape closes what's open inside Reader view (Liked songs, the metronome settings, Add a note), never Reader
+    // view itself: R opens and closes it.
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || $("reader").hidden) return;
-      if ($("mcfg") && !$("mcfg").hidden) showCfg(false);
+      if (!$("liked").hidden) showLiked(false, true);
+      else if ($("mcfg") && !$("mcfg").hidden) showCfg(false);
       else if (picking) setPicking(false);
-      else setReader(false);
     });
+    // R opens and closes Reader view, unless you're typing or it's part of a shortcut.
+    addEventListener("keydown", (e) => {
+      if (e.key.toLowerCase() !== "r" || e.ctrlKey || e.metaKey || e.altKey || e.repeat || !song?.content) return;
+      const el = e.composedPath()[0];
+      if (el?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el?.tagName)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setReader($("reader").hidden);
+    }, { capture: true });
     // In Reader view, Space plays: it starts Autoscroll and the Metronome together, and stops both. It's caught before
     // UG's page sees it, where it would start UG's player on an official or Pro tab. Typing in a field is left alone.
     // + and - set Autoscroll's speed.
