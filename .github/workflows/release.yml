@@ -28,10 +28,12 @@ jobs:
 
       - name: Zip the extension
         run: |
+          # manifest.json must sit at the root of the zip, or the Chrome Web Store rejects it.
           mkdir -p dist/music-theory-for-ultimate-guitar
           cp -R extension/. LICENSE dist/music-theory-for-ultimate-guitar/
-          cd dist
-          zip -rqX music-theory-for-ultimate-guitar.zip music-theory-for-ultimate-guitar
+          cd dist/music-theory-for-ultimate-guitar
+          zip -rqX ../music-theory-for-ultimate-guitar.zip .
+          cd ..
           sha256sum music-theory-for-ultimate-guitar.zip > music-theory-for-ultimate-guitar.zip.sha256
 
       - uses: actions/attest-build-provenance@v2

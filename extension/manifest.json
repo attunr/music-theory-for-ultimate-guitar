@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "attunr – Guitar Tab Theory",
   "version": "1.5.0",
-  "description": "On an Ultimate Guitar chords page: the key, each chord's number in the key, the scales that fit, a reader view with your notes and your liked songs, autoscroll and the names of the notes as they play.",
+  "description": "See the key, chord numbers and scales that fit on Ultimate Guitar chords pages, plus a high-contrast reader view with autoscroll.",
   "icons": {
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",
