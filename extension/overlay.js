@@ -1150,7 +1150,7 @@
   // Leaving a chord waits a moment, so the pointer can cross into the popover (and press Play) without losing it.
   function hidePopSoon() {
     clearTimeout(popHideT);
-    popHideT = setTimeout(hidePop, 200);
+    popHideT = setTimeout(hidePop, 100);
   }
 
   // The chord popover: the chord as shown (after the reader's Transpose), its box, its number in the key and what the
