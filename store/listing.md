@@ -16,50 +16,59 @@ See the key, chord numbers and scales that fit on Ultimate Guitar chords pages, 
 
 ## Full description
 
-Learn the theory behind the songs you play, and read them clearly. On any Ultimate Guitar chords page, attunr shows what's going on underneath the chords and gives you a clean, high-contrast reader view.
-
-**Easy to read**
-• High-contrast Reader view: clear text on a plain background, with no ads or clutter
-• Bigger text, with your choice of text size, and two lines per row if you like
-• Light, dark or automatic theme
-• Readable at a distance, on a music stand or on a laptop across the room
+See the theory behind the songs you play, and read them clearly. On any Ultimate Guitar chords page, attunr shows the song's key and each chord's number in it, and gives you a clean, high-contrast Reader view to play from.
 
 **Theory**
-• The song's key, with capo and tuning taken into account
-• Each chord's number in the key (I, IV, V, vi…), shown right above the chords
-• Notes outside the key highlighted, with what they change and the nearest notes that are in the key
-• The scales that fit every chord, so you know what to solo with
+• The song's key, with the capo and the tuning taken into account
+• Each chord's number in the key (I, IV, V, vi…), right above the chord
+• A note outside the key shows in red, with what it changes and the nearest notes in the key
+• The scales that fit the chords, so you know what to solo with
+• A warning when the chords fit another key better than the one the tab gives
+
+**Reader view**
+• The song on a plain, high-contrast page, with no ads or clutter. Press R to open it
+• Light, dark or automatic theme
+• Eight text sizes, and two rows per line if you like
+• The toolbar on the left, the right or the top, and folded away when you don't need it
+• Readable from a music stand or a laptop across the room
 
 **Play along**
-• Autoscroll at your own speed. Space starts and stops it, and + and − change the speed
-• Transpose
-• Chord cards: point at a chord to see its shape, its notes and its role in the key, and hear it played
-• Metronome, or a drum groove (Pop, Rock, Ballad, Swing, Blues, Bossa nova, Funk, Reggae)
-• Personal notes on any line or on the whole song, synced to your other computers through Chrome
-• Your liked songs from Ultimate Guitar, one click away
+• Autoscroll at the speed you set. Space starts and stops it, and + and − change the speed
+• Transpose, and Transpose to no capo
+• Point at a chord to see its shape, its notes and its place in the key. Click it to hear it
+• A metronome, or a drum groove (Pop, Rock, Ballad, Swing, Blues shuffle, Bossa nova, Funk, Reggae). Change the swing, the volume and the steps to make your own
+• Change the tempo with + and −, or double-click it to type one
+• A tuner, in Reader view and from the toolbar button
+
+**Your songs**
+• Notes on any line or on the whole song, synced to your other computers through Chrome
+• Search your liked songs from Ultimate Guitar: press L, type a few letters, press Enter
 
 **Note names**
-On official and Pro tabs, the names of the notes appear as the player plays them.
+On official and Pro tabs, the names of the notes show as the player plays them.
 
 **Privacy**
-No account, no tracking, no analytics. Your notes and settings stay in your browser. The source code is open on GitHub.
+No account, no tracking, no analytics. Your notes and settings stay in your browser. The tuner listens only while it's open, and the sound never leaves your computer. The source code is open on GitHub.
 
-The key and chord numbers are worked out from each tab, so they can sometimes be wrong.
+The key and the chord numbers are worked out from each tab, so they can sometimes be wrong.
 Not affiliated with Ultimate Guitar. "Ultimate Guitar" is a trademark of its owner.
 
 ## Privacy tab
 
 **Single purpose**
-Shows music theory (key, chord numbers, fitting scales) on Ultimate Guitar chords pages and gives the user a high-contrast reader view of the tab with autoscroll and personal notes.
+Helps guitarists play songs from Ultimate Guitar chords pages: it shows the music theory of the song (key, chord numbers, fitting scales) and gives a high-contrast reader view of the tab with autoscroll, a metronome, a tuner and personal notes.
 
 **Why `storage` is needed**
 Saves the user's notes for each song in Chrome sync storage, so they persist and follow the user to their other computers. Nothing is sent to any server.
 
 **Why the host permission `https://www.ultimate-guitar.com/user/mytabs` is needed**
-When the user opens the liked songs menu in Reader view, the extension loads the user's own saved tabs page on Ultimate Guitar, with their existing login, so it can list their liked songs. The list is read in the browser and only shown to the user. It is never stored remotely or sent anywhere.
+When the user opens Liked songs in Reader view, the extension loads the user's own saved tabs page on Ultimate Guitar, with their existing login, so it can list their liked songs. The list is read in the browser and only shown to the user. It is never stored remotely or sent anywhere.
 
 **Why content scripts run on `https://tabs.ultimate-guitar.com/tab/*`**
 The extension adds the theory panel and reader view to Ultimate Guitar tab pages, and runs only there.
+
+**Why the microphone is used**
+Only for the tuner, and only while the user has it open, after Chrome asks for permission. The sound is analysed in the browser to show the note being played. It is never recorded, stored or sent anywhere.
 
 **Remote code:** No, I am not using remote code.
 
@@ -69,11 +78,14 @@ The extension adds the theory panel and reader view to Ultimate Guitar tab pages
 
 ## Screenshots
 
-1280×800. Use a public-domain song (*Amazing Grace*, *Scarborough Fair*, *Danny Boy*) so no copyrighted lyrics appear.
+1280×800, in `store/screenshots/`. Upload them in this order. They show *Amazing Grace* (public domain), and the liked songs in the fourth are traditional and public-domain songs put in for the picture.
 
-1. Theory panel open on a chords page (key, chord numbers, scales)
-2. Reader view, dark theme: the high-contrast view
-3. Reader view, light theme, with a chord card open
-4. Reader view with notes and Autoscroll running
+1. `1-theory.png`: The key and every chord's number, on the chords page
+2. `2-reader.png`: A clean, high-contrast Reader view, with a chord card open
+3. `3-notes.png`: Your notes on any line and on the whole song (light theme)
+4. `4-liked.png`: Search your liked songs from the keyboard
+5. `5-drums.png`: A metronome, or a drum groove you can change
+
+To make them again: `store/screenshots/src/README.md`.
 
 Small promo tile: 440×280.
