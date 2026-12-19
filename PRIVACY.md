@@ -1,8 +1,8 @@
-# Privacy policy: attunr – Guitar Tab Theory
+# Privacy policy: attunr – Guitar Tab Reader, Theory & Tuner
 
 *Last updated: 19 December 2026*
 
-attunr – Guitar Tab Theory is a Chrome extension that works only on Ultimate Guitar tab pages.
+attunr – Guitar Tab Reader, Theory & Tuner is a Chrome extension that works only on Ultimate Guitar tab pages.
 
 ## What it reads
 

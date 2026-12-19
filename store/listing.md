@@ -4,7 +4,7 @@ Text to paste into the developer console. Keep it in step with the extension.
 
 ## Name
 
-attunr – Guitar Tab Theory
+attunr – Guitar Tab Reader, Theory & Tuner
 
 ## Category
 
@@ -12,7 +12,7 @@ Education
 
 ## Short description (manifest `description`, max 132 characters)
 
-See the key, chord numbers and scales that fit on Ultimate Guitar chords pages, plus a high-contrast reader view with autoscroll.
+Key, chord numbers and scales on Ultimate Guitar chords pages, plus a high-contrast reader with autoscroll, tuner and drums.
 
 ## Full description
 
@@ -27,7 +27,7 @@ See the theory behind the songs you play, and read them clearly. On any Ultimate
 
 **Reader view**
 • The song on a plain, high-contrast page, with no ads or clutter. Press R to open it
-• Light, dark or automatic theme
+• Light, dark or automatic theme, plus four more: Sandstorm, Metal, Funk and Jazz
 • Eight text sizes, and two rows per line if you like
 • The toolbar on the left, the right or the top, and folded away when you don't need it
 • Readable from a music stand or a laptop across the room

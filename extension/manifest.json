@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "attunr – Guitar Tab Theory",
+  "name": "attunr – Guitar Tab Reader, Theory & Tuner",
   "version": "1.7.7",
-  "description": "See the key, chord numbers and scales that fit on Ultimate Guitar chords pages, plus a high-contrast reader view with autoscroll.",
+  "description": "Key, chord numbers and scales on Ultimate Guitar chords pages, plus a high-contrast reader with autoscroll, tuner and drums.",
   "icons": {
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",

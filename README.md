@@ -1,4 +1,4 @@
-# attunr – Guitar Tab Theory
+# attunr – Guitar Tab Reader, Theory & Tuner
 
 A free Chrome extension, from [attunr](https://attunr.app), that works on Ultimate Guitar chords pages. It adds a bar at the bottom right:
 
