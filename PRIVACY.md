@@ -1,12 +1,16 @@
 # Privacy policy: attunr – Guitar Tab Theory
 
-*Last updated: 17 December 2026*
+*Last updated: 19 December 2026*
 
 attunr – Guitar Tab Theory is a Chrome extension that works only on Ultimate Guitar tab pages.
 
 ## What it reads
 
 The extension reads the chords and lyrics on the Ultimate Guitar tab page you have open, so it can show the song's key, chord numbers and a reader view. When you open the liked songs menu, it loads your own saved tabs page on Ultimate Guitar (`https://www.ultimate-guitar.com/user/mytabs`), with your existing Ultimate Guitar login, to list your liked songs.
+
+## The microphone
+
+The tuner listens to your microphone, and only after you open it and Chrome has asked you. The sound is measured in the page to find the note. It is not recorded, saved or sent anywhere, and the microphone turns off when you close the tuner.
 
 ## What it stores
 

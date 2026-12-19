@@ -22,22 +22,31 @@ var MusickitTheory = (() => {
   // scripts/ug-theory/entry.ts
   var entry_exports = {};
   __export(entry_exports, {
+    DEFAULT_CHOICE: () => DEFAULT_CHOICE,
     DRUMS: () => DRUMS,
     DRUM_LANE_IDS: () => DRUM_LANE_IDS,
     GROOVES: () => GROOVES,
+    TUNER_INSTRUMENTS: () => TUNER_INSTRUMENTS,
     analyse: () => analyse,
     chordBox: () => chordBox,
+    createSmoother: () => createSmoother,
+    detectPitch: () => detectPitch,
     explainChord: () => explainChord,
     findShift: () => findShift,
+    hzToNote: () => hzToNote,
     keyLabelOf: () => keyLabelOf,
     noteName: () => noteName,
     notePc: () => notePc,
     numberChords: () => numberChords,
     parseChord: () => parseChord,
     parseKey: () => parseKey,
+    readHz: () => readHz,
+    resolveChoice: () => resolveChoice,
     rootPc: () => rootPc,
+    sanitiseChoice: () => sanitiseChoice,
     transposeChord: () => transposeChord,
-    tuningShift: () => tuningShift
+    tuningShift: () => tuningShift,
+    withInstrument: () => withInstrument
   });
 
   // node_modules/@tonaljs/pitch-distance/node_modules/@tonaljs/pitch/dist/index.mjs
@@ -62,7 +71,7 @@ var MusickitTheory = (() => {
   }
 
   // node_modules/@tonaljs/pitch-distance/node_modules/@tonaljs/pitch-interval/dist/index.mjs
-  var fillStr = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var fillStr = (s2, n) => Array(Math.abs(n) + 1).join(s2);
   var NoInterval = Object.freeze({
     empty: true,
     name: "",
@@ -104,11 +113,11 @@ var MusickitTheory = (() => {
     const num = +tokens[0];
     const q = tokens[1];
     const step = (Math.abs(num) - 1) % 7;
-    const t = TYPES[step];
-    if (t === "M" && q === "P") {
+    const t2 = TYPES[step];
+    if (t2 === "M" && q === "P") {
       return NoInterval;
     }
-    const type = t === "M" ? "majorable" : "perfectable";
+    const type = t2 === "M" ? "majorable" : "perfectable";
     const name = "" + num + q;
     const dir = num < 0 ? -1 : 1;
     const simple = num === 8 || num === -8 ? num : dir * (step + 1);
@@ -197,7 +206,7 @@ var MusickitTheory = (() => {
   }
 
   // node_modules/@tonaljs/pitch-note/dist/index.mjs
-  var fillStr2 = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var fillStr2 = (s2, n) => Array(Math.abs(n) + 1).join(s2);
   var NoNote = Object.freeze({
     empty: true,
     name: "",
@@ -324,7 +333,7 @@ var MusickitTheory = (() => {
   }
 
   // node_modules/@tonaljs/pcset/node_modules/@tonaljs/pitch-interval/dist/index.mjs
-  var fillStr3 = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var fillStr3 = (s2, n) => Array(Math.abs(n) + 1).join(s2);
   var NoInterval2 = Object.freeze({
     empty: true,
     name: "",
@@ -366,11 +375,11 @@ var MusickitTheory = (() => {
     const num = +tokens[0];
     const q = tokens[1];
     const step = (Math.abs(num) - 1) % 7;
-    const t = TYPES2[step];
-    if (t === "M" && q === "P") {
+    const t2 = TYPES2[step];
+    if (t2 === "M" && q === "P") {
       return NoInterval2;
     }
-    const type = t === "M" ? "majorable" : "perfectable";
+    const type = t2 === "M" ? "majorable" : "perfectable";
     const name = "" + num + q;
     const dir = num < 0 ? -1 : 1;
     const simple = num === 8 || num === -8 ? num : dir * (step + 1);
@@ -476,17 +485,17 @@ var MusickitTheory = (() => {
     );
   }
   function isSubsetOf(set) {
-    const s = get(set).setNum;
+    const s2 = get(set).setNum;
     return (notes2) => {
       const o = get(notes2).setNum;
-      return s && s !== o && (o & s) === o;
+      return s2 && s2 !== o && (o & s2) === o;
     };
   }
   function isSupersetOf(set) {
-    const s = get(set).setNum;
+    const s2 = get(set).setNum;
     return (notes2) => {
       const o = get(notes2).setNum;
-      return s && s !== o && (o | s) === o;
+      return s2 && s2 !== o && (o | s2) === o;
     };
   }
   function chromaRotations(chroma2) {
@@ -809,7 +818,7 @@ var MusickitTheory = (() => {
   }
 
   // node_modules/@tonaljs/pitch-interval/dist/index.mjs
-  var fillStr4 = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var fillStr4 = (s2, n) => Array(Math.abs(n) + 1).join(s2);
   var NoInterval3 = { empty: true, name: "", acc: "" };
   var INTERVAL_TONAL_REGEX3 = "([-+]?\\d+)(d{1,4}|m|M|P|A{1,4})";
   var INTERVAL_SHORTHAND_REGEX3 = "(AA|A|P|M|m|d|dd)([-+]?\\d+)";
@@ -837,11 +846,11 @@ var MusickitTheory = (() => {
     const num = +tokens[0];
     const q = tokens[1];
     const step = (Math.abs(num) - 1) % 7;
-    const t = TYPES3[step];
-    if (t === "M" && q === "P") {
+    const t2 = TYPES3[step];
+    if (t2 === "M" && q === "P") {
       return NoInterval3;
     }
-    const type = t === "M" ? "majorable" : "perfectable";
+    const type = t2 === "M" ? "majorable" : "perfectable";
     const name = "" + num + q;
     const dir = num < 0 ? -1 : 1;
     const simple = num === 8 || num === -8 ? num : dir * (step + 1);
@@ -900,7 +909,7 @@ var MusickitTheory = (() => {
   }
 
   // node_modules/@tonaljs/core/node_modules/@tonaljs/pitch-note/dist/index.mjs
-  var fillStr5 = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var fillStr5 = (s2, n) => Array(Math.abs(n) + 1).join(s2);
   var NoNote2 = { empty: true, name: "", pc: "", acc: "" };
   var cache6 = /* @__PURE__ */ new Map();
   var stepToLetter2 = (step) => "CDEFGAB".charAt(step);
@@ -1448,19 +1457,19 @@ var MusickitTheory = (() => {
     return transpose2(tonic, interval7) + type;
   }
   function chordScales(name) {
-    const s = get4(name);
-    const isChordIncluded = isSupersetOf(s.chroma);
+    const s2 = get4(name);
+    const isChordIncluded = isSupersetOf(s2.chroma);
     return all3().filter((scale) => isChordIncluded(scale.chroma)).map((scale) => scale.name);
   }
   function extended(chordName) {
-    const s = get4(chordName);
-    const isSuperset = isSupersetOf(s.chroma);
-    return all2().filter((chord2) => isSuperset(chord2.chroma)).map((chord2) => s.tonic + chord2.aliases[0]);
+    const s2 = get4(chordName);
+    const isSuperset = isSupersetOf(s2.chroma);
+    return all2().filter((chord2) => isSuperset(chord2.chroma)).map((chord2) => s2.tonic + chord2.aliases[0]);
   }
   function reduced(chordName) {
-    const s = get4(chordName);
-    const isSubset = isSubsetOf(s.chroma);
-    return all2().filter((chord2) => isSubset(chord2.chroma)).map((chord2) => s.tonic + chord2.aliases[0]);
+    const s2 = get4(chordName);
+    const isSubset = isSubsetOf(s2.chroma);
+    return all2().filter((chord2) => isSubset(chord2.chroma)).map((chord2) => s2.tonic + chord2.aliases[0]);
   }
   function degrees(chordName) {
     const { intervals, tonic } = get4(chordName);
@@ -1567,7 +1576,7 @@ var MusickitTheory = (() => {
   }
 
   // node_modules/@tonaljs/roman-numeral/node_modules/@tonaljs/pitch-interval/dist/index.mjs
-  var fillStr6 = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var fillStr6 = (s2, n) => Array(Math.abs(n) + 1).join(s2);
   var NoInterval4 = Object.freeze({
     empty: true,
     name: "",
@@ -1609,11 +1618,11 @@ var MusickitTheory = (() => {
     const num = +tokens[0];
     const q = tokens[1];
     const step = (Math.abs(num) - 1) % 7;
-    const t = TYPES4[step];
-    if (t === "M" && q === "P") {
+    const t2 = TYPES4[step];
+    if (t2 === "M" && q === "P") {
       return NoInterval4;
     }
-    const type = t === "M" ? "majorable" : "perfectable";
+    const type = t2 === "M" ? "majorable" : "perfectable";
     const name = "" + num + q;
     const dir = num < 0 ? -1 : 1;
     const simple = num === 8 || num === -8 ? num : dir * (step + 1);
@@ -1875,7 +1884,7 @@ var MusickitTheory = (() => {
   }
 
   // node_modules/@tonaljs/mode/node_modules/@tonaljs/pitch-interval/dist/index.mjs
-  var fillStr7 = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var fillStr7 = (s2, n) => Array(Math.abs(n) + 1).join(s2);
   var NoInterval5 = Object.freeze({
     empty: true,
     name: "",
@@ -1917,11 +1926,11 @@ var MusickitTheory = (() => {
     const num = +tokens[0];
     const q = tokens[1];
     const step = (Math.abs(num) - 1) % 7;
-    const t = TYPES5[step];
-    if (t === "M" && q === "P") {
+    const t2 = TYPES5[step];
+    if (t2 === "M" && q === "P") {
       return NoInterval5;
     }
-    const type = t === "M" ? "majorable" : "perfectable";
+    const type = t2 === "M" ? "majorable" : "perfectable";
     const name = "" + num + q;
     const dir = num < 0 ? -1 : 1;
     const simple = num === 8 || num === -8 ? num : dir * (step + 1);
@@ -2266,7 +2275,7 @@ var MusickitTheory = (() => {
   }
 
   // node_modules/@tonaljs/progression/node_modules/@tonaljs/pitch-interval/dist/index.mjs
-  var fillStr8 = (s, n) => Array(Math.abs(n) + 1).join(s);
+  var fillStr8 = (s2, n) => Array(Math.abs(n) + 1).join(s2);
   var NoInterval6 = Object.freeze({
     empty: true,
     name: "",
@@ -2308,11 +2317,11 @@ var MusickitTheory = (() => {
     const num = +tokens[0];
     const q = tokens[1];
     const step = (Math.abs(num) - 1) % 7;
-    const t = TYPES6[step];
-    if (t === "M" && q === "P") {
+    const t2 = TYPES6[step];
+    if (t2 === "M" && q === "P") {
       return NoInterval6;
     }
-    const type = t === "M" ? "majorable" : "perfectable";
+    const type = t2 === "M" ? "majorable" : "perfectable";
     const name = "" + num + q;
     const dir = num < 0 ? -1 : 1;
     const simple = num === 8 || num === -8 ? num : dir * (step + 1);
@@ -2669,7 +2678,7 @@ var MusickitTheory = (() => {
       return LETTERS[L] + (acc2 !== void 0 ? acc2 : "?");
     });
   }
-  var tonicName = (pc) => (TONICS.find((t) => t.pc === pc) ?? TONICS[0]).name;
+  var tonicName = (pc) => (TONICS.find((t2) => t2.pc === pc) ?? TONICS[0]).name;
   var SEVENTH_TABLE = {
     maj: { 11: "maj7", 10: "7", 9: "6" },
     min: { 10: "m7", 11: "m(maj7)", 9: "m6" },
@@ -2733,7 +2742,7 @@ var MusickitTheory = (() => {
     return { degree: d, root, tri, seventh, roman, formula, degrees: degrees2, slots, triadName: root + triSuffix, seventhName: root + seventh };
   }
   function makeKeyContext(tonicPc, familyIndex, modeIndex) {
-    const tonic = TONICS.find((t) => t.pc === tonicPc) ?? TONICS[0];
+    const tonic = TONICS.find((t2) => t2.pc === tonicPc) ?? TONICS[0];
     const family = FAMILIES[familyIndex];
     const steps2 = modeSteps(family, modeIndex);
     const names2 = spell(tonic.letter, tonic.pc, steps2);
@@ -2757,7 +2766,7 @@ var MusickitTheory = (() => {
   );
 
   // src/features/theory/scales.ts
-  var slugify = (s) => s.toLowerCase().replace(/♮/g, "natural-").replace(/♭/g, "flat-").replace(/♯/g, "sharp-").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  var slugify = (s2) => s2.toLowerCase().replace(/♮/g, "natural-").replace(/♭/g, "flat-").replace(/♯/g, "sharp-").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   var MODE_PAGES = FAMILIES.flatMap(
     (fam, familyIndex) => fam.names.map((full, modeIndex) => {
       const name = shortModeName(full);
@@ -2767,8 +2776,8 @@ var MusickitTheory = (() => {
 
   // src/features/theory/keySlug.ts
   var keySlug = (pc) => {
-    const t = TONICS[(pc % 12 + 12) % 12];
-    return t.name[0].toLowerCase() + (t.name.includes("\u266F") ? "-sharp" : t.name.includes("\u266D") ? "-flat" : "");
+    const t2 = TONICS[(pc % 12 + 12) % 12];
+    return t2.name[0].toLowerCase() + (t2.name.includes("\u266F") ? "-sharp" : t2.name.includes("\u266D") ? "-flat" : "");
   };
   var keyName = (pc) => TONICS[(pc % 12 + 12) % 12].name;
   var scaleHref = (slug, pc, hash = "") => `/theory/scales/${slug}/${keySlug(pc)}${hash}`;
@@ -2932,8 +2941,8 @@ var MusickitTheory = (() => {
   function modesFitting(exp) {
     return MODE_LIST.filter((m) => exp.every((v) => m.rel.has(v))).map((m) => m.name);
   }
-  var RICH_SHAPES = SHAPES.map((s, id) => ({ ...s, id, diff: shapeDifficulty(s), fit: modesFitting(s.exp) }));
-  var OPEN_RICH = OPEN_SHAPES.map((s, i) => ({ ...s, id: 1e3 + i, diff: "easy", fit: modesFitting(s.exp) }));
+  var RICH_SHAPES = SHAPES.map((s2, id) => ({ ...s2, id, diff: shapeDifficulty(s2), fit: modesFitting(s2.exp) }));
+  var OPEN_RICH = OPEN_SHAPES.map((s2, i) => ({ ...s2, id: 1e3 + i, diff: "easy", fit: modesFitting(s2.exp) }));
   var ALL_SHAPES = [...RICH_SHAPES, ...OPEN_RICH];
   var OPEN_PITCH = [0, 5, 10, 15, 19, 24];
   var OPEN_NOTE = [4, 9, 2, 7, 11, 4];
@@ -2984,18 +2993,18 @@ var MusickitTheory = (() => {
   ];
 
   // src/features/instruments/sequencer/sequencer.ts
-  var env = (ctx, out, t, peak, decay) => {
+  var env = (ctx, out, t2, peak, decay) => {
     const g = ctx.createGain();
-    g.gain.setValueAtTime(peak, t);
-    g.gain.exponentialRampToValueAtTime(5e-4, t + decay);
+    g.gain.setValueAtTime(peak, t2);
+    g.gain.exponentialRampToValueAtTime(5e-4, t2 + decay);
     g.connect(out);
     return g;
   };
-  var noiseSrc = (ctx, buf, t, dur) => {
-    const s = ctx.createBufferSource();
-    s.buffer = buf;
-    s.start(t, Math.random() * 0.2, dur);
-    return s;
+  var noiseSrc = (ctx, buf, t2, dur) => {
+    const s2 = ctx.createBufferSource();
+    s2.buffer = buf;
+    s2.start(t2, Math.random() * 0.2, dur);
+    return s2;
   };
   var filt = (ctx, type, f, q = 0.7) => {
     const b = ctx.createBiquadFilter();
@@ -3004,14 +3013,14 @@ var MusickitTheory = (() => {
     b.Q.value = q;
     return b;
   };
-  var tone = (ctx, type, f0, f1, t, dur, to) => {
+  var tone = (ctx, type, f0, f1, t2, dur, to) => {
     const o = ctx.createOscillator();
     o.type = type;
-    o.frequency.setValueAtTime(f0, t);
-    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.5);
+    o.frequency.setValueAtTime(f0, t2);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t2 + dur * 0.5);
     o.connect(to);
-    o.start(t);
-    o.stop(t + dur + 0.02);
+    o.start(t2);
+    o.stop(t2 + dur + 0.02);
   };
   var DRUMS = {
     id: "drums",
@@ -3025,39 +3034,39 @@ var MusickitTheory = (() => {
       { id: "tom", label: "Tom" }
     ],
     presets: DRUM_PRESETS,
-    trigger(ctx, out, lane, t, v, noise) {
+    trigger(ctx, out, lane, t2, v, noise) {
       switch (lane) {
         case 0: {
-          tone(ctx, "sine", 160, 42, t, 0.38, env(ctx, out, t, 1 * v, 0.4));
+          tone(ctx, "sine", 160, 42, t2, 0.38, env(ctx, out, t2, 1 * v, 0.4));
           break;
         }
         case 1: {
-          const g = env(ctx, out, t, 0.7 * v, 0.2);
+          const g = env(ctx, out, t2, 0.7 * v, 0.2);
           const hp = filt(ctx, "highpass", 1200);
-          noiseSrc(ctx, noise, t, 0.25).connect(hp);
+          noiseSrc(ctx, noise, t2, 0.25).connect(hp);
           hp.connect(g);
-          tone(ctx, "triangle", 220, 160, t, 0.12, env(ctx, out, t, 0.5 * v, 0.12));
+          tone(ctx, "triangle", 220, 160, t2, 0.12, env(ctx, out, t2, 0.5 * v, 0.12));
           break;
         }
         case 2: {
           for (const d of [0, 0.011, 0.024]) {
-            const g = env(ctx, out, t + d, 0.5 * v, d === 0.024 ? 0.16 : 0.02);
+            const g = env(ctx, out, t2 + d, 0.5 * v, d === 0.024 ? 0.16 : 0.02);
             const bp = filt(ctx, "bandpass", 1500, 1.2);
-            noiseSrc(ctx, noise, t + d, 0.2).connect(bp);
+            noiseSrc(ctx, noise, t2 + d, 0.2).connect(bp);
             bp.connect(g);
           }
           break;
         }
         case 3:
         case 4: {
-          const g = env(ctx, out, t, 0.35 * v, lane === 3 ? 0.05 : 0.28);
+          const g = env(ctx, out, t2, 0.35 * v, lane === 3 ? 0.05 : 0.28);
           const hp = filt(ctx, "highpass", 7e3);
-          noiseSrc(ctx, noise, t, 0.35).connect(hp);
+          noiseSrc(ctx, noise, t2, 0.35).connect(hp);
           hp.connect(g);
           break;
         }
         default:
-          tone(ctx, "sine", 210, 95, t, 0.3, env(ctx, out, t, 0.8 * v, 0.3));
+          tone(ctx, "sine", 210, 95, t2, 0.3, env(ctx, out, t2, 0.8 * v, 0.3));
       }
     }
   };
@@ -3071,7 +3080,7 @@ var MusickitTheory = (() => {
   };
   var bassLanes = (key) => {
     const root = bassRootMidi(key);
-    return BASS_SEMIS.map((s, i) => ({ id: `n${i}`, label: NOTE_NAMES[(root + s) % 12] + Math.floor((root + s) / 12 - 1), degree: BASS_DEGREE[s % 12] })).reverse();
+    return BASS_SEMIS.map((s2, i) => ({ id: `n${i}`, label: NOTE_NAMES[(root + s2) % 12] + Math.floor((root + s2) / 12 - 1), degree: BASS_DEGREE[s2 % 12] })).reverse();
   };
   var BASS = {
     id: "bass",
@@ -3079,14 +3088,14 @@ var MusickitTheory = (() => {
     lanes: bassLanes(DEFAULT_KEY),
     lanesIn: bassLanes,
     presets: BASS_PRESETS.map((p) => ({ ...p, rows: [...p.rows].reverse() })),
-    trigger(ctx, out, lane, t, v, _noise, key) {
+    trigger(ctx, out, lane, t2, v, _noise, key) {
       const semis = BASS_SEMIS[BASS_SEMIS.length - 1 - lane];
       const f = 440 * 2 ** ((bassRootMidi(key) + semis - 69) / 12);
       const lp = filt(ctx, "lowpass", 700, 4);
-      lp.frequency.setValueAtTime(1400, t);
-      lp.frequency.exponentialRampToValueAtTime(260, t + 0.2);
-      lp.connect(env(ctx, out, t, 0.5 * v, 0.24));
-      tone(ctx, "sawtooth", f, f, t, 0.22, lp);
+      lp.frequency.setValueAtTime(1400, t2);
+      lp.frequency.exponentialRampToValueAtTime(260, t2 + 0.2);
+      lp.connect(env(ctx, out, t2, 0.5 * v, 0.24));
+      tone(ctx, "sawtooth", f, f, t2, 0.22, lp);
     }
   };
 
@@ -3163,14 +3172,206 @@ var MusickitTheory = (() => {
     }
   ];
 
+  // src/features/theory/tunings.ts
+  var SHARPS2 = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  var s = (spec) => spec.split(" ").map((n) => {
+    const m = /^([A-G]#?)(-?\d)$/.exec(n);
+    if (!m) throw new Error(`bad note ${n}`);
+    const octave = Number(m[2]);
+    return { name: m[1], octave, midi: (octave + 1) * 12 + SHARPS2.indexOf(m[1]) };
+  });
+  var t = (id, name, spec, note3) => ({ id, name, strings: s(spec), note: note3 });
+  var INSTRUMENTS = [
+    { id: "chromatic", name: "Chromatic", minHz: 40, tunings: [] },
+    {
+      id: "guitar",
+      name: "Guitar",
+      minHz: 50,
+      tunings: [
+        t("standard", "Standard", "E2 A2 D3 G3 B3 E4", "The default: fourths between strings, a major third between G and B."),
+        t("half-down", "Half step down", "D#2 G#2 C#3 F#3 A#3 D#4", "Standard shifted down a semitone. Easier bends, darker sound; Hendrix, SRV, Van Halen."),
+        t("d-standard", "D standard", "D2 G2 C3 F3 A3 D4", "Standard shifted down a whole tone. Heavy rock and metal."),
+        t("drop-d", "Drop D", "D2 A2 D3 G3 B3 E4", "Low E down to D. One-finger power chords and a deeper low end."),
+        t("drop-c", "Drop C", "C2 G2 C3 F3 A3 D4", "D standard with the low string dropped another tone."),
+        t("dadgad", "DADGAD", "D2 A2 D3 G3 A3 D4", "Modal and open-sounding; Celtic and folk fingerstyle."),
+        t("open-g", "Open G", "D2 G2 D3 G3 B3 D4", "Strums a G major chord open. Slide and Keith Richards riffs."),
+        t("open-d", "Open D", "D2 A2 D3 F#3 A3 D4", "Strums a D major chord open. Slide and folk."),
+        t("open-e", "Open E", "E2 B2 E3 G#3 B3 E4", "Strums an E major chord open. Slide blues."),
+        t("open-c", "Open C", "C2 G2 C3 G3 C4 E4", "Wide, resonant open C major.")
+      ]
+    },
+    {
+      id: "bass",
+      name: "Bass",
+      minHz: 25,
+      tunings: [
+        t("standard", "Standard (4)", "E1 A1 D2 G2", "An octave below the guitar's four lowest strings."),
+        t("drop-d", "Drop D", "D1 A1 D2 G2"),
+        t("five", "5-string", "B0 E1 A1 D2 G2", "Adds a low B below standard."),
+        t("half-down", "Half step down", "D#1 G#1 C#2 F#2")
+      ]
+    },
+    {
+      id: "ukulele",
+      name: "Ukulele",
+      minHz: 100,
+      tunings: [
+        t("standard", "Standard (high G)", "G4 C4 E4 A4", "Re-entrant: the G string is higher than the C next to it, the 'my dog has fleas' sound."),
+        t("low-g", "Low G", "G3 C4 E4 A4", "Linear tuning with a low G for a fuller range."),
+        t("d-tuning", "D tuning", "A4 D4 F#4 B4", "Old-style, a tone higher than standard."),
+        t("baritone", "Baritone", "D3 G3 B3 E4", "Same as the top four strings of a guitar.")
+      ]
+    },
+    { id: "violin", name: "Violin", minHz: 150, tunings: [t("standard", "Standard", "G3 D4 A4 E5", "Perfect fifths.")] },
+    { id: "viola", name: "Viola", minHz: 100, tunings: [t("standard", "Standard", "C3 G3 D4 A4", "A fifth below the violin.")] },
+    { id: "cello", name: "Cello", minHz: 50, tunings: [t("standard", "Standard", "C2 G2 D3 A3", "An octave below the viola.")] },
+    { id: "mandolin", name: "Mandolin", minHz: 150, tunings: [t("standard", "Standard", "G3 D4 A4 E5", "Like the violin, in four pairs of strings.")] },
+    {
+      id: "banjo",
+      name: "Banjo",
+      minHz: 100,
+      tunings: [
+        t("open-g", "Open G (5-string)", "G4 D3 G3 B3 D4", "The short fifth string is the high drone G, played by the thumb."),
+        t("double-c", "Double C", "G4 C3 G3 C4 D4")
+      ]
+    }
+  ];
+  var instrumentById = (id) => INSTRUMENTS.find((i) => i.id === id);
+
+  // src/features/tuner/pitch.ts
+  var FRAME_MS = 1e3 / 30;
+  function detectPitch(buf, sampleRate, opts = {}) {
+    const { minHz = 60, maxHz = 1e3, threshold = 0.12, minRms = 3e-3 } = opts;
+    const W = Math.floor(buf.length / 2);
+    let sum = 0;
+    for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+    if (Math.sqrt(sum / buf.length) < minRms) return null;
+    const minTau = Math.max(2, Math.floor(sampleRate / maxHz));
+    const maxTau = Math.min(W - 1, Math.ceil(sampleRate / minHz));
+    const d = new Float32Array(maxTau + 1);
+    for (let tau2 = 1; tau2 <= maxTau; tau2++) {
+      let s2 = 0;
+      for (let i = 0; i < W; i++) {
+        const x = buf[i] - buf[i + tau2];
+        s2 += x * x;
+      }
+      d[tau2] = s2;
+    }
+    const n = new Float32Array(maxTau + 1);
+    n[0] = 1;
+    let run = 0;
+    for (let tau2 = 1; tau2 <= maxTau; tau2++) {
+      run += d[tau2];
+      n[tau2] = run === 0 ? 1 : d[tau2] * tau2 / run;
+    }
+    let tau = -1;
+    for (let t2 = minTau; t2 <= maxTau; t2++) {
+      if (n[t2] < threshold) {
+        while (t2 + 1 <= maxTau && n[t2 + 1] < n[t2]) t2++;
+        tau = t2;
+        break;
+      }
+    }
+    if (tau < 0) return null;
+    let better = tau;
+    if (tau > 1 && tau < maxTau) {
+      const a = n[tau - 1], b = n[tau], c = n[tau + 1];
+      const den = 2 * (2 * b - a - c);
+      if (den !== 0) better = tau + (c - a) / den;
+    }
+    return { freq: sampleRate / better, clarity: 1 - n[tau] };
+  }
+  var NAMES2 = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  function hzToNote(hz, a4 = 440) {
+    const exact = 69 + 12 * Math.log2(hz / a4);
+    const midi = Math.round(exact);
+    return { midi, name: NAMES2[(midi % 12 + 12) % 12], octave: Math.floor(midi / 12) - 1, cents: (exact - midi) * 100, target: a4 * 2 ** ((midi - 69) / 12) };
+  }
+  var GUITAR_STRINGS = INSTRUMENTS.find((i) => i.id === "guitar").tunings[0].strings;
+  function nearestString(hz, a4 = 440, strings = GUITAR_STRINGS) {
+    let best = 0, bestAbs = Infinity, cents = 0;
+    strings.forEach((s2, i) => {
+      const c = 1200 * Math.log2(hz / (a4 * 2 ** ((s2.midi - 69) / 12)));
+      if (Math.abs(c) < bestAbs) {
+        bestAbs = Math.abs(c);
+        best = i;
+        cents = c;
+      }
+    });
+    return { index: best, cents };
+  }
+  var SMOOTH_N = 6;
+  var JUMP_CENTS = 50;
+  function createSmoother() {
+    let hist = [];
+    let pending = null;
+    const avg = () => {
+      let s2 = 0, ws = 0;
+      hist.forEach((h, i) => {
+        const w = (i + 1) * h.w;
+        s2 += h.c * w;
+        ws += w;
+      });
+      return s2 / ws;
+    };
+    return {
+      push(p) {
+        const r = { c: 1200 * Math.log2(p.freq), w: Math.max(0.05, p.clarity) };
+        if (hist.length && Math.abs(r.c - avg()) > JUMP_CENTS) {
+          if (pending && Math.abs(r.c - pending.c) <= JUMP_CENTS) {
+            hist = [pending];
+            pending = null;
+          } else {
+            pending = r;
+            return 2 ** (avg() / 1200);
+          }
+        } else pending = null;
+        hist.push(r);
+        if (hist.length > SMOOTH_N) hist.shift();
+        return 2 ** (avg() / 1200);
+      },
+      reset() {
+        hist = [];
+        pending = null;
+      }
+    };
+  }
+
+  // src/features/tuner/choice.ts
+  var TUNER_INSTRUMENTS = ["chromatic", "guitar", "bass", "ukulele", "violin"].map((id) => instrumentById(id));
+  var DEFAULT_CHOICE = { instrument: "guitar", tuning: "standard", a4: 440 };
+  var A4_MIN = 400;
+  var A4_MAX = 480;
+  var clampA4 = (n) => Math.max(A4_MIN, Math.min(A4_MAX, Math.round(n * 10) / 10));
+  function sanitiseChoice(raw) {
+    const inst = TUNER_INSTRUMENTS.find((i) => i.id === raw?.instrument);
+    if (!inst) return null;
+    const tuning = inst.tunings.find((t2) => t2.id === raw?.tuning)?.id ?? inst.tunings[0]?.id ?? "";
+    const a4 = Number(raw?.a4);
+    return { instrument: inst.id, tuning, a4: Number.isFinite(a4) && a4 > 0 ? clampA4(a4) : 440 };
+  }
+  var withInstrument = (c, id) => ({ ...c, instrument: id, tuning: instrumentById(id)?.tunings[0]?.id ?? "" });
+  function resolveChoice(c) {
+    const instrument = instrumentById(c.instrument) ?? instrumentById(DEFAULT_CHOICE.instrument);
+    return { instrument, tuning: instrument.tunings.find((t2) => t2.id === c.tuning) ?? instrument.tunings[0] };
+  }
+  function readHz(hz, c) {
+    const note3 = hzToNote(hz, c.a4);
+    const strings = resolveChoice(c).tuning?.strings ?? [];
+    if (!strings.length) return { name: note3.name, octave: note3.octave, cents: note3.cents, heard: note3, string: null };
+    const t2 = nearestString(hz, c.a4, strings);
+    const s2 = strings[t2.index];
+    return { name: s2.name, octave: s2.octave, cents: t2.cents, heard: note3, string: t2.index };
+  }
+
   // scripts/ug-theory/entry.ts
   var SITE = "https://attunr.app";
   var LETTER_PC2 = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
-  var ascii = (s) => s.replace(/♭/g, "b").replace(/♯/g, "#");
+  var ascii = (s2) => s2.replace(/♭/g, "b").replace(/♯/g, "#");
   var mod12 = (n) => (n % 12 + 12) % 12;
-  var pretty = (s) => s.replace(/#/g, "\u266F").replace(/(?<=[A-G])b|b(?=\d)/g, "\u266D");
-  function notePc(s) {
-    const m = ascii(s.trim()).match(/^([a-g])([#b]*)$/i);
+  var pretty = (s2) => s2.replace(/#/g, "\u266F").replace(/(?<=[A-G])b|b(?=\d)/g, "\u266D");
+  function notePc(s2) {
+    const m = ascii(s2.trim()).match(/^([a-g])([#b]*)$/i);
     if (!m) return null;
     return mod12(LETTER_PC2[m[1].toLowerCase()] + [...m[2]].reduce((n, c) => n + (c === "#" ? 1 : -1), 0));
   }
@@ -3215,15 +3416,15 @@ var MusickitTheory = (() => {
     const flats = key ? FLAT_MAJORS.has(mod12(key.pc + (key.minor ? 3 : 0))) : false;
     return (flats ? FLAT_NAMES : SHARP_NAMES)[mod12(midi)];
   }
-  function parseKey(s) {
-    const m = ascii(String(s ?? "").trim()).match(/^([a-g][#b]?)\s*(m|min|minor|maj|major)?$/i);
+  function parseKey(s2) {
+    const m = ascii(String(s2 ?? "").trim()).match(/^([a-g][#b]?)\s*(m|min|minor|maj|major)?$/i);
     if (!m) return null;
     const pc = notePc(m[1]);
     return pc === null ? null : { pc, minor: !!m[2] && /^m(in(or)?)?$/i.test(m[2]) };
   }
   function keyScore(k, chords2) {
     const ctx = ctxOf(k);
-    const scale = new Set(ctx.steps.map((s) => mod12(k.pc + s)));
+    const scale = new Set(ctx.steps.map((s2) => mod12(k.pc + s2)));
     const isTonic = (c) => !!c && c.root === k.pc && c.minor === k.minor;
     let score = chords2.filter((c) => c.pcs.every((p) => scale.has(p))).length;
     score += chords2.filter((c) => isTonic(c)).length * 0.5;
@@ -3237,8 +3438,8 @@ var MusickitTheory = (() => {
     let bestScore = -1;
     for (let pc = 0; pc < 12; pc++)
       for (const minor of [false, true]) {
-        const s = keyScore({ pc, minor }, chords2);
-        if (s > bestScore) [best, bestScore] = [{ pc, minor }, s];
+        const s2 = keyScore({ pc, minor }, chords2);
+        if (s2 > bestScore) [best, bestScore] = [{ pc, minor }, s2];
       }
     return best;
   }
@@ -3246,7 +3447,7 @@ var MusickitTheory = (() => {
   function chordInKey(c, k, ctx) {
     const num = NUMERALS[mod12(c.root - k.pc)];
     const roman = (c.minor || c.dim ? num.toLowerCase() : num) + (c.dim ? "\xB0" : "") + c.suffix;
-    const scale = new Set(ctx.steps.map((s) => mod12(k.pc + s)));
+    const scale = new Set(ctx.steps.map((s2) => mod12(k.pc + s2)));
     const major = makeKeyContext(k.pc, 0, 0);
     const notes = c.names.map((name, i) => {
       const d = degreeLabel(c.pcs[i], major);
@@ -3266,7 +3467,6 @@ var MusickitTheory = (() => {
     return out;
   }
   var ORDINALS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th"];
-  var MAJOR_STEPS = [0, 2, 4, 5, 7, 9, 11];
   var SUFFIX_LINES = {
     "7": "The 7 adds the \u266D7 note.",
     maj7: "The maj7 adds the 7 note, a half step below the root.",
@@ -3298,22 +3498,32 @@ var MusickitTheory = (() => {
     const lines = [];
     const scale = ctxOf(key).steps.map((st) => mod12(st));
     const at = scale.indexOf(step);
-    const acc2 = r.roman.startsWith("\u266D") ? "\u266D" : r.roman.startsWith("\u266F") ? "\u266F" : "";
-    const deg = MAJOR_STEPS.indexOf(step);
-    if (at >= 0) {
-      lines.push(`The ${name} chord is the ${ORDINALS[at]} chord of ${label}, built on the ${rootName} note.`);
-      if (acc2) lines.push(`The numbers count from ${tonic} major, where the ${ORDINALS[at]} note is a half step higher, so this number has a \u266D.`);
-    } else {
-      const d = MAJOR_STEPS.indexOf(mod12(step + (acc2 === "\u266D" ? 1 : -1)));
-      lines.push(`The ${name} chord is built on the ${rootName} note, which is not in ${label}.`);
-      if (acc2 && d >= 0)
-        lines.push(`The numbers count from ${tonic} major, where ${rootName} is a half step ${acc2 === "\u266D" ? "below" : "above"} the ${ORDINALS[d]} note, so this number has a ${acc2}.`);
-      else if (deg >= 0) lines.push(`The numbers count from ${tonic} major, where ${rootName} is the ${ORDINALS[deg]} note.`);
+    const leadsTo = (plain) => {
+      const target = scale.indexOf(mod12(step + 5));
+      if (!plain || target < 0) return "";
+      const third = mod12(scale[(target + 2) % 7] - scale[target]);
+      const fifth = mod12(scale[(target + 4) % 7] - scale[target]);
+      if (fifth !== 7) return "";
+      const to = `${keyName(mod12(key.pc + scale[target]))}${third === 3 ? "m" : ""}`;
+      return `It could lead to the ${ORDINALS[target]} chord, ${to}, the way the 5th chord leads to the 1st.`;
+    };
+    if (at >= 0) lines.push(`The ${name} chord is the ${ORDINALS[at]} chord of ${label}, with ${rootName} at its root note.`);
+    else {
+      lines.push(`The ${name} chord is not in ${label}: ${rootName} is not one of its notes.`);
+      const plain = !c.minor && !c.dim && !sus && !aug;
+      const parallel = { pc: key.pc, minor: !key.minor };
+      if (chordInKey(c, parallel, ctxOf(parallel)).outside.length === 0)
+        lines.push(`It could be borrowed from ${keyLabel(parallel)}, which sounds ${key.minor ? "brighter" : "darker"}.`);
+      const lead2 = leadsTo(plain);
+      if (lead2) lines.push(lead2);
+      if (step === 1 && plain) lines.push(`It could be the chord a half step above the 1st chord, which leads down to ${home}.`);
+      const below = scale.indexOf(mod12(step - 1));
+      const above = scale.indexOf(mod12(step + 1));
+      if (below >= 0 && above >= 0)
+        lines.push(`It could be a passing chord between the ${ORDINALS[below]} and ${ORDINALS[above]} chords, a half step from each.`);
+      if (lines.length === 1) lines.push("It could be a chord from another key, used for a change of colour.");
     }
-    if (c.dim) lines.push("It's diminished, so its number is lower case with a \xB0.");
-    else if (c.suffix === "\xF87") lines.push("Its 3rd is minor, so its number is lower case.");
-    else if (aug) lines.push("It's augmented, which means its 5th is a half step higher than in the major chord.");
-    else if (!sus) lines.push(c.minor ? "It's minor, so its number is lower case." : "It's major, so its number is upper case.");
+    if (aug) lines.push("It's augmented, which means its 5th is a half step higher than in the major chord.");
     let usual = "";
     if (at >= 0 && !sus) {
       const third = mod12(scale[(at + 2) % 7] - step);
@@ -3322,6 +3532,7 @@ var MusickitTheory = (() => {
       const have = c.dim || c.suffix === "\xF87" ? "dim" : c.minor ? "m" : "";
       if (!aug && want !== have) usual = `${rootName}${want}`;
     }
+    const lead = usual && step !== 7 ? leadsTo(!c.minor && !c.dim && !sus && !aug) : "";
     const pulls = step === 7 && !c.minor && !c.dim && !sus && !aug;
     if (usual && pulls && key.minor)
       lines.push(`In ${label} it's normally ${usual}. Songs make it major so it pulls harder back to the 1st chord, ${home}.`);
@@ -3329,6 +3540,7 @@ var MusickitTheory = (() => {
       if (usual) lines.push(`In ${label} it's normally ${usual}.`);
       if (pulls) lines.push(`It pulls back to the 1st chord, ${home}.`);
     }
+    if (lead) lines.push(lead);
     const extra = SUFFIX_LINES[c.dim && c.suffix === "7" ? "\xB07" : c.suffix];
     if (extra) lines.push(extra);
     const bass = sym.split("/")[1];
@@ -3369,7 +3581,7 @@ var MusickitTheory = (() => {
     chords2.forEach((c) => c.pcs.forEach((p, i) => pcs.has(p) || pcs.set(p, c.names[i])));
     return MODE_PAGES.map((m) => {
       const ctx = makeKeyContext(tonic, m.familyIndex, m.modeIndex);
-      const scale = new Set(ctx.steps.map((s) => mod12(tonic + s)));
+      const scale = new Set(ctx.steps.map((s2) => mod12(tonic + s2)));
       return {
         name: `${keyName(tonic)} ${modeTitle(m.familyIndex, m.modeIndex)}`,
         href: SITE + scaleHref(m.slug, tonic),
@@ -3393,7 +3605,7 @@ var MusickitTheory = (() => {
     const capo = Math.max(0, Math.round(input.capo ?? 0));
     const tune = tuningShift(input.tuning);
     const move = capo + (tune ?? 0);
-    const parsed = input.chords.map((s) => ({ s, c: parseChord(s) }));
+    const parsed = input.chords.map((s2) => ({ s: s2, c: parseChord(s2) }));
     const chords2 = parsed.flatMap((p) => p.c ? [p.c] : []);
     const unread = [...new Set(parsed.filter((p) => !p.c).map((p) => p.s))];
     const ug = parseKey(input.tonality);
@@ -3414,7 +3626,7 @@ var MusickitTheory = (() => {
     for (const c of chords2) counts.set(c.sym, (counts.get(c.sym) ?? 0) + 1);
     const firsts = [...new Map(chords2.map((c) => [c.sym, c])).values()];
     const all6 = scalesFrom(shapes.pc, firsts);
-    const fits = all6.filter((s) => !s.outside.length);
+    const fits = all6.filter((s2) => !s2.outside.length);
     const pent = shapes.minor ? "minor-pentatonic" : "major-pentatonic";
     return {
       shapes: named(shapes),
@@ -3431,10 +3643,10 @@ var MusickitTheory = (() => {
   function findShift(written, shown, prefer = 0) {
     const roots = (syms) => syms.map(rootPc).filter((p) => p !== null);
     const w = roots(written);
-    const s = roots(shown);
-    if (!s.length) return prefer;
+    const s2 = roots(shown);
+    if (!s2.length) return prefer;
     const fits = (k) => {
-      const moved = s.map((p) => mod12(p - k));
+      const moved = s2.map((p) => mod12(p - k));
       for (let i = 0; i + moved.length <= w.length; i++) if (moved.every((p, j) => w[i + j] === p)) return true;
       return false;
     };
