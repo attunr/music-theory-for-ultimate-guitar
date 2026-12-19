@@ -14,7 +14,7 @@ const liked = ["The Water Is Wide|Traditional", "House of the Rising Sun|Traditi
 await p.addInitScript(([prefs, liked]) => {
   localStorage.setItem("mk-overlay", JSON.stringify(prefs));
   addEventListener("message", (e) => { if (e.data?.mk === "mk-liked") postMessage({ mk: "mk-liked-reply", id: e.data.id, ok: true, value: { items: liked, at: Date.now() } }, location.origin); });
-}, [{ theme: which === "light" ? "light" : "dark", bar: "left", liked: false, size: 22 }, liked]);
+}, [{ theme: process.env.THEME || (which === "light" ? "light" : which === "themes" ? "metal" : "dark"), bar: "left", liked: false, size: 22 }, liked]);
 const id = which === "wrong" ? 66733 : Number(process.env.TAB || 614298);
 await p.goto(`https://tabs.ultimate-guitar.com/tab/misc-praise-songs/amazing-grace-chords-${id}`, { waitUntil: "domcontentloaded", timeout: 45000 });
 await p.waitForTimeout(4500);
@@ -50,10 +50,20 @@ if (which === "dark") {
   await c.hover();
   await p.waitForTimeout(900);
 }
+if (which === "theory") {
+  // the Theory panel over Reader view
+  await p.evaluate(() => document.querySelector("#mk-overlay").shadowRoot.getElementById("pill").click());
+  await p.waitForTimeout(800);
+}
 if (which === "drums") {
   await p.locator(S + "#metroCfg").click();
   await p.locator(S + "[data-sound=drums]").click();
   await p.waitForTimeout(600);
+}
+if (which === "themes") {
+  // the More themes menu open beside the Theme buttons
+  await p.locator(S + "#themeMore").click();
+  await p.waitForTimeout(500);
 }
 await p.screenshot({ path: `${dir}/raw-${which}.png` });
 console.log(which, "ok");

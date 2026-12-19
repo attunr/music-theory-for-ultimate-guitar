@@ -3432,6 +3432,18 @@ var MusickitTheory = (() => {
     if (isTonic(chords2[chords2.length - 1])) score += 2;
     return score;
   }
+  function inScale(k, chords2) {
+    const ctx = ctxOf(k);
+    const scale = new Set(ctx.steps.map((s2) => mod12(k.pc + s2)));
+    return chords2.filter((c) => c.pcs.every((p) => scale.has(p))).length;
+  }
+  function likelyKey(given, chords2) {
+    const best = guessKey(chords2);
+    if (!best || best.pc === given.pc && best.minor === given.minor) return null;
+    const gain = inScale(best, chords2) - inScale(given, chords2);
+    if (gain < Math.max(2, Math.ceil(chords2.length / 5))) return null;
+    return keyScore(best, chords2) > keyScore(given, chords2) ? best : null;
+  }
   function guessKey(chords2) {
     if (!chords2.length) return null;
     let best = null;
@@ -3620,7 +3632,8 @@ var MusickitTheory = (() => {
       if (shapes) keyFrom = "guess";
     }
     const named = (k) => ({ name: keyLabel(k), pc: k.pc, minor: k.minor });
-    if (!shapes) return { shapes: null, sounding: null, tuningShift: tune, keyFrom, chords: [], unread, fits: [], closest: [], pentatonic: null };
+    if (!shapes) return { shapes: null, sounding: null, tuningShift: tune, keyFrom, likely: null, chords: [], unread, fits: [], closest: [], pentatonic: null };
+    const likely = keyFrom === "ug" || keyFrom === "ug-shapes" ? likelyKey(shapes, chords2) : null;
     const ctx = ctxOf(shapes);
     const counts = /* @__PURE__ */ new Map();
     for (const c of chords2) counts.set(c.sym, (counts.get(c.sym) ?? 0) + 1);
@@ -3633,6 +3646,7 @@ var MusickitTheory = (() => {
       sounding: mod12(move) ? named({ pc: mod12(shapes.pc + move), minor: shapes.minor }) : null,
       tuningShift: tune,
       keyFrom,
+      likely: likely && named(likely),
       chords: firsts.map((c) => ({ sym: c.sym, count: counts.get(c.sym) ?? 0, ...chordInKey(c, shapes, ctx) })),
       unread,
       fits,
