@@ -4,7 +4,9 @@ const dir = import.meta.dirname;
 const which = process.argv[2];
 const ctx = await chromium.launchPersistentContext(dir + "/prof/" + which + Date.now(), {
   headless: true, channel: "chromium", viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2,
-  args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
+  args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`,
+    // the tuner hears a recorded A string, a few cents sharp
+    "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${dir}/tone-a2.wav`],
 });
 const p = await ctx.newPage();
 const liked = ["The Water Is Wide|Traditional", "House of the Rising Sun|Traditional", "Scarborough Fair|Traditional", "Down to the River to Pray|Traditional",
@@ -14,7 +16,7 @@ const liked = ["The Water Is Wide|Traditional", "House of the Rising Sun|Traditi
 await p.addInitScript(([prefs, liked]) => {
   localStorage.setItem("mk-overlay", JSON.stringify(prefs));
   addEventListener("message", (e) => { if (e.data?.mk === "mk-liked") postMessage({ mk: "mk-liked-reply", id: e.data.id, ok: true, value: { items: liked, at: Date.now() } }, location.origin); });
-}, [{ theme: process.env.THEME || (which === "light" ? "light" : which === "themes" ? "metal" : "dark"), bar: "left", liked: false, size: 22 }, liked]);
+}, [{ theme: process.env.THEME || (which === "light" ? "light" : which === "themes" ? "metal" : "dark"), bar: "left", barMin: !!process.env.BARMIN, liked: false, size: 22 }, liked]);
 const id = which === "wrong" ? 66733 : Number(process.env.TAB || 614298);
 await p.goto(`https://tabs.ultimate-guitar.com/tab/misc-praise-songs/amazing-grace-chords-${id}`, { waitUntil: "domcontentloaded", timeout: 45000 });
 await p.waitForTimeout(4500);
@@ -24,7 +26,7 @@ await p.waitForTimeout(1200);
 if (process.env.SKIP) await p.evaluate(() => { const sr = document.querySelector("#mk-overlay").shadowRoot; const r = sr.getElementById("reader");
   const sec = [...sr.querySelectorAll("#sheet .sec, #sheet h3, #sheet [class*=sec]")][0]; if (sec) r.scrollTop = sec.getBoundingClientRect().top + r.scrollTop - 24; });
 const S = "#mk-overlay ";
-if (which === "light") {
+if (which === "light" || which === "reader") {
   // two line notes and a song note
   for (const [word, text] of [["wretch", "Let the D ring before the next line"], ["blind,", "Slow down here, last line of the verse"]]) {
     await p.locator(S + "#pickBtn").click();
@@ -44,11 +46,18 @@ if (which === "liked") {
   await p.keyboard.type("the");
   await p.waitForTimeout(500);
 }
-if (which === "dark") {
+if (which === "dark" || which === "reader") {
   // a chord card: point at a chord
   const c = p.locator(S + "#sheet .c").filter({ hasText: /^A7?$/ }).first();
   await c.hover();
   await p.waitForTimeout(900);
+}
+if (which === "tuner") {
+  // opening the tuner starts listening
+  await ctx.grantPermissions(["microphone"], { origin: "https://tabs.ultimate-guitar.com" });
+  await p.locator(S + "#tune").click();
+  await p.waitForTimeout(3000);
+  console.log(await p.evaluate(() => { const sr = document.querySelector("#mk-overlay").shadowRoot; return [sr.getElementById("tGo").textContent, sr.querySelector("#tpop .terr")?.textContent, sr.querySelector("#tpop .tnote")?.textContent]; }));
 }
 if (which === "theory") {
   // the Theory panel over Reader view

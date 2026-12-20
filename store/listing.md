@@ -67,7 +67,7 @@ When the user opens Liked songs in Reader view, the extension loads the user's o
 **Why content scripts run on `https://tabs.ultimate-guitar.com/tab/*`**
 The extension adds the theory panel and reader view to Ultimate Guitar tab pages, and runs only there.
 
-**Why the microphone is used**
+**Microphone (no form field: it isn't a manifest permission, so paste this into "Notes for reviewers" if the form has one)**
 Only for the tuner, and only while the user has it open, after Chrome asks for permission. The sound is analysed in the browser to show the note being played. It is never recorded, stored or sent anywhere.
 
 **Remote code:** No, I am not using remote code.
@@ -78,13 +78,13 @@ Only for the tuner, and only while the user has it open, after Chrome asks for p
 
 ## Screenshots
 
-1280×800, in `store/screenshots/`. Upload them in this order. They show *Amazing Grace* (public domain), and the liked songs in the fourth are traditional and public-domain songs put in for the picture.
+1280×800, in `store/screenshots/`. Upload them in this order. They show *Amazing Grace* (public domain), all in Reader view, dark except the themes picture.
 
-1. `1-theory.png`: The key and every chord's number, on the chords page
-2. `2-reader.png`: A clean, high-contrast Reader view, with a chord card open
-3. `3-notes.png`: Your notes on any line and on the whole song (light theme)
-4. `4-liked.png`: Search your liked songs from the keyboard
-5. `5-drums.png`: A metronome, or a drum groove you can change
+1. `1-theory.png`: See the key, and why each chord works (Theory panel)
+2. `2-reader.png`: Just the song, big and clear (chord card, notes, autoscroll, liked songs)
+3. `3-tuner.png`: Tune up without leaving the song
+4. `4-drums.png`: Play along to a drummer, not a click
+5. `5-themes.png`: Make it look like your music (Metal, Funk, Jazz, Sandstorm)
 
 To make them again: `store/screenshots/src/README.md`.
 
