@@ -46,8 +46,8 @@ See the theory behind the songs you play, and read them clearly. On any Ultimate
 • Notes on any line or on the whole song, synced to your other computers through Chrome
 • Search your liked songs from Ultimate Guitar: press L, type a few letters, press Enter
 • Sort them by last liked, last opened or A–Z
-• Make playlists, and add a song with one button
-• Find new songs: type a name and Ultimate Guitar's search opens in a new tab
+• Open your Ultimate Guitar playlists, or make your own in attunr: one button adds the open song to a playlist or a new one
+• Search songs: type a song or an artist and Ultimate Guitar's search opens in a new tab
 
 **Note names**
 On official and Pro tabs, the names of the notes show as the player plays them.
@@ -64,13 +64,13 @@ Not affiliated with Ultimate Guitar. "Ultimate Guitar" is a trademark of its own
 Helps guitarists play songs from Ultimate Guitar chords pages: it shows the music theory of the song (key, chord numbers, fitting scales) and gives a high-contrast reader view of the tab with autoscroll, a metronome, a tuner and personal notes.
 
 **Why `storage` is needed**
-Saves the user's notes for each song in Chrome sync storage, so they persist and follow the user to their other computers. Saves the user's playlists, the time each song was last opened and the microphone choice in Chrome local storage, on this computer only. Nothing is sent to any server.
-
-**Why `contentSettings` (optional) is needed**
-Used for one setting on one site: the microphone on https://tabs.ultimate-guitar.com. Reader view's tuner runs in that page, so Chrome keeps the microphone allowed there after the tuner closes. With this permission the extension sets that one setting to "ask", so Chrome asks each time the tuner starts. It is optional, requested only when the user presses "Ask me each time", and the user can turn it off. No other site or setting is changed.
+Saves the user's notes for each song in Chrome sync storage, so they persist and follow the user to their other computers. Saves the playlists the user makes in the extension, the time each song was last opened and the tuner's Autostart choice in Chrome local storage, on this computer only. Nothing is sent to any server.
 
 **Why the host permission `https://www.ultimate-guitar.com/user/mytabs` is needed**
 When the user opens Liked songs in Reader view, the extension loads the user's own saved tabs page on Ultimate Guitar, with their existing login, so it can list their liked songs. The list is read in the browser and only shown to the user. It is never stored remotely or sent anywhere.
+
+**Why the host permission `https://www.ultimate-guitar.com/user/playlist*` is needed**
+When the user opens the Playlists tab in that menu, the extension loads the user's own playlists page on Ultimate Guitar, with their existing login, to list their playlists, and loads a playlist's page when the user opens it, to list its songs. It only reads these pages and changes nothing in the user's account. The lists are only shown to the user and are never sent anywhere.
 
 **Why content scripts run on `https://tabs.ultimate-guitar.com/tab/*`**
 The extension adds the theory panel and reader view to Ultimate Guitar tab pages, and runs only there.

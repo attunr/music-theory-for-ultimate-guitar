@@ -1,12 +1,12 @@
-// attunr: the list of your liked songs on Ultimate Guitar, for Reader view's Liked songs menu.
-// A tab page can't load another UG page itself, so store.js asks here. This loads one page, your own My tabs
-// (www.ultimate-guitar.com/user/mytabs), as your browser would when you open it, and reads the list UG puts in it:
-// all your liked songs at once, with no paging. It keeps the list for 10 minutes so moving between songs doesn't load
-// it again. It never loads the songs themselves: a song loads only when you open it. Nothing is sent anywhere else.
-//
-// Source: musickit scripts/ug-theory/background.js. `npm run ug-theory` copies it into the attunr extension.
+// attunr: your liked songs and playlists on Ultimate Guitar, for Reader view's songs menu.
+// A tab page can't load another UG page itself, so store.js asks here. This loads your own pages, as your browser would
+// when you open them, and reads the list UG puts in each: My tabs (/user/mytabs) for your liked songs, Playlists
+// (/user/playlist) when you open the Playlists tab, and one playlist (/user/playlist/view) when you open it. It only
+// reads: it never changes anything on UG. It keeps each list for 10 minutes so moving between songs doesn't load it
+// again. It never loads the songs themselves: a song loads only when you open it. Nothing is sent anywhere else.
 
 const MYTABS = "https://www.ultimate-guitar.com/user/mytabs";
+const PLAYLISTS = "https://www.ultimate-guitar.com/user/playlist";
 const KEEP_MS = 10 * 60 * 1000;
 
 const decodeEntities = (s) =>
@@ -37,90 +37,60 @@ const slim = (t) => ({
   added: Number(t.date) || 0,
 });
 
-async function load() {
+// The data in one of your own pages on UG.
+async function pageData(url) {
   // Signed out, UG sends you on to its sign-in page: don't follow it.
-  const res = await fetch(MYTABS, { credentials: "include", redirect: "manual", signal: AbortSignal.timeout(15000) });
+  const res = await fetch(url, { credentials: "include", redirect: "manual", signal: AbortSignal.timeout(15000) });
   if (res.type === "opaqueredirect" || res.status === 401 || res.status === 403) throw new Error("signed-out");
   if (!res.ok) throw new Error(`Ultimate Guitar answered ${res.status}`);
-  const list = storeFromHtml(await res.text())?.store?.page?.data?.list?.list;
+  return storeFromHtml(await res.text())?.store?.page?.data;
+}
+const onTabs = (t) => t.url.startsWith("https://tabs.ultimate-guitar.com/tab/");
+
+async function loadLiked() {
+  const list = (await pageData(MYTABS))?.list?.list;
   if (!Array.isArray(list)) throw new Error("signed-out");
-  return list
-    .filter((t) => t.tab_type === "favorite")
-    .map(slim)
-    .filter((t) => t.url.startsWith("https://tabs.ultimate-guitar.com/tab/"));
+  return list.filter((t) => t.tab_type === "favorite").map(slim).filter(onTabs);
 }
 
-async function liked(fresh) {
-  const { liked: kept } = await chrome.storage.session.get("liked");
+// Your UG playlists: their names and how many songs each has.
+async function loadLists() {
+  const lists = (await pageData(PLAYLISTS))?.songbooks;
+  if (!Array.isArray(lists)) throw new Error("signed-out");
+  return lists.map((l) => ({ id: String(l.id), name: String(l.name || "Untitled"), count: Number(l.tabsCount) || 0 }));
+}
+
+// The songs in one of them.
+async function loadList(id) {
+  const songs = (await pageData(`${PLAYLISTS}/view?id=${id}`))?.songbookTabs;
+  if (!Array.isArray(songs)) throw new Error("Ultimate Guitar didn't send this playlist");
+  return songs.map((t) => slim({ ...t, tab_id: t.id, band_name: t.artist_name, song_url: t.tab_url })).filter(onTabs);
+}
+
+async function keep(key, load, fresh) {
+  const kept = (await chrome.storage.session.get(key))[key];
   if (!fresh && kept && Date.now() - kept.at < KEEP_MS) return kept;
   const value = { items: await load(), at: Date.now() };
-  await chrome.storage.session.set({ liked: value });
+  await chrome.storage.session.set({ [key]: value });
   return value;
+}
+
+async function songs({ what, list, fresh }) {
+  if (what === "list") {
+    if (!/^\d{1,15}$/.test(list)) throw new Error("bad-list");
+    return keep(`ugList:${list}`, () => loadList(list), fresh);
+  }
+  if (what !== "lists") return keep("liked", loadLiked, fresh);
+  // Loading the playlists again means their songs too, when you next open them.
+  if (fresh) await chrome.storage.session.remove(Object.keys(await chrome.storage.session.get()).filter((k) => k.startsWith("ugList:")));
+  return keep("ugLists", loadLists, fresh);
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.type !== "mk-liked" || sender.id !== chrome.runtime.id) return;
-  liked(!!msg.fresh).then(
+  songs(msg).then(
     (v) => reply({ ok: true, value: v }),
     (e) => reply({ ok: false, error: e?.name === "TypeError" || e?.name === "TimeoutError" ? "Couldn't reach Ultimate Guitar" : String(e?.message || e) }),
   );
   return true;
 });
-
-// ---------------------------------------------------------------- Reader view's microphone
-// Chrome keeps the microphone allowed on Ultimate Guitar once you allow it for Reader view's tuner. With the optional
-// contentSettings permission, attunr keeps one rule for that one site: "ask". It covers your own Allow, so Chrome asks
-// again every time the tuner starts, and the answer lasts for that start only. The rule stays in place all the time, so
-// it doesn't matter how a tuner closes (a closed tab, a crash, a restart): there is nothing left to undo.
-//
-// The rule is for Ultimate Guitar inside Ultimate Guitar (the secondary pattern). Asking about that site inside any
-// other one therefore gives your own choice, with the rule still in place. When your own choice is Block, the rule goes.
-// Chrome takes no such rule for an extension's own pages, so the toolbar tuner's permission can't be changed here.
-
-const UG = "https://tabs.ultimate-guitar.com";
-const UG_PATTERN = `${UG}/*`;
-
-const micCan = () => chrome.permissions.contains({ permissions: ["contentSettings"] });
-const micKeep = async () => (await chrome.storage.local.get("micKeep")).micKeep === true;
-
-async function applyMicRule() {
-  const can = await micCan();
-  const keep = await micKeep();
-  let blocked = false; // your own choice is Block
-  if (can) {
-    const mic = chrome.contentSettings.microphone;
-    const own = (await mic.get({ primaryUrl: `${UG}/`, secondaryUrl: "https://example.com/" })).setting;
-    blocked = own === "block";
-    if (keep || blocked) await mic.clear({}); // attunr has only this one rule
-    else await mic.set({ primaryPattern: UG_PATTERN, secondaryPattern: UG_PATTERN, setting: "ask" });
-  }
-  return { can, keep, blocked };
-}
-// One at a time, so an older change can't finish after a newer one.
-let micQueue = Promise.resolve();
-const settleMic = () => (micQueue = micQueue.then(applyMicRule, applyMicRule));
-
-// attunr's page about the microphone (tuner.html?mic): the only place that can keep the microphone allowed.
-async function openMicPage() {
-  const url = chrome.runtime.getURL("tuner.html?mic");
-  const [open] = await chrome.runtime.getContexts({ contextTypes: ["TAB"], documentUrls: [url] });
-  if (open) {
-    await chrome.tabs.update(open.tabId, { active: true });
-    await chrome.windows.update(open.windowId, { focused: true });
-  } else await chrome.tabs.create({ url });
-}
-
-chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  if (msg?.type !== "mk-mic" || sender.id !== chrome.runtime.id) return;
-  const ours = sender.origin === location.origin; // attunr's own page, not a content script in UG's
-  (async () => {
-    if (msg.op === "ask") await chrome.storage.local.set({ micKeep: false });
-    else if (msg.op === "keep" && ours) await chrome.storage.local.set({ micKeep: true });
-    else if (msg.op === "options") await openMicPage();
-    return settleMic();
-  })().then((v) => reply({ ok: true, ...v }), (e) => reply({ ok: false, error: String(e?.message || e) }));
-  return true;
-});
-chrome.permissions.onAdded.addListener(settleMic);
-chrome.runtime.onStartup.addListener(settleMic);
-chrome.runtime.onInstalled.addListener(settleMic);
