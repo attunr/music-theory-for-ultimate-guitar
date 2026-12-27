@@ -11,6 +11,9 @@
   "permissions": [
     "storage"
   ],
+  "optional_permissions": [
+    "contentSettings"
+  ],
   "host_permissions": [
     "https://www.ultimate-guitar.com/user/mytabs"
   ],

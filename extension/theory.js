@@ -26,24 +26,28 @@ var MusickitTheory = (() => {
     DRUMS: () => DRUMS,
     DRUM_LANE_IDS: () => DRUM_LANE_IDS,
     GROOVES: () => GROOVES,
+    KEY_SCALES: () => KEY_SCALES,
     TUNER_INSTRUMENTS: () => TUNER_INSTRUMENTS,
     analyse: () => analyse,
     chordBox: () => chordBox,
+    chordBoxes: () => chordBoxes,
     createSmoother: () => createSmoother,
     detectPitch: () => detectPitch,
     explainChord: () => explainChord,
     findShift: () => findShift,
     hzToNote: () => hzToNote,
     keyLabelOf: () => keyLabelOf,
+    keySteps: () => keySteps,
     noteName: () => noteName,
     notePc: () => notePc,
     numberChords: () => numberChords,
     parseChord: () => parseChord,
     parseKey: () => parseKey,
-    readHz: () => readHz,
-    resolveChoice: () => resolveChoice,
+    readHz: () => readHz2,
+    resolveChoice: () => resolveChoice2,
     rootPc: () => rootPc,
     sanitiseChoice: () => sanitiseChoice,
+    songTuning: () => songTuning,
     transposeChord: () => transposeChord,
     tuningShift: () => tuningShift,
     withInstrument: () => withInstrument
@@ -2773,6 +2777,7 @@ var MusickitTheory = (() => {
       return { slug: slugify(name === "Ionian" ? "major-ionian" : name === "Aeolian" ? "natural-minor-aeolian" : name), name, familyIndex, modeIndex };
     })
   );
+  var findModePage = (slug) => MODE_PAGES.find((m) => m.slug === slug);
 
   // src/features/theory/keySlug.ts
   var keySlug = (pc) => {
@@ -2781,6 +2786,202 @@ var MusickitTheory = (() => {
   };
   var keyName = (pc) => TONICS[(pc % 12 + 12) % 12].name;
   var scaleHref = (slug, pc, hash = "") => `/theory/scales/${slug}/${keySlug(pc)}${hash}`;
+
+  // src/features/theory/tunings.ts
+  var SHARPS2 = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  var s = (spec) => spec.split(" ").map((n) => {
+    const m = /^([A-G]#?)(-?\d)$/.exec(n);
+    if (!m) throw new Error(`bad note ${n}`);
+    const octave = Number(m[2]);
+    return { name: m[1], octave, midi: (octave + 1) * 12 + SHARPS2.indexOf(m[1]) };
+  });
+  var t = (id, name, spec, note3) => ({ id, name, strings: s(spec), note: note3 });
+  var INSTRUMENTS = [
+    { id: "chromatic", name: "Chromatic", minHz: 40, tunings: [] },
+    {
+      id: "guitar",
+      name: "Guitar",
+      minHz: 50,
+      tunings: [
+        t("standard", "Standard", "E2 A2 D3 G3 B3 E4", "The default: fourths between strings, a major third between G and B."),
+        t("half-down", "Half step down", "D#2 G#2 C#3 F#3 A#3 D#4", "Standard shifted down a semitone. Easier bends, darker sound; Hendrix, SRV, Van Halen."),
+        t("d-standard", "D standard", "D2 G2 C3 F3 A3 D4", "Standard shifted down a whole tone. Heavy rock and metal."),
+        t("drop-d", "Drop D", "D2 A2 D3 G3 B3 E4", "Low E down to D. One-finger power chords and a deeper low end."),
+        t("c-sharp-standard", "C\u266F standard", "C#2 F#2 B2 E3 G#3 C#4", "Standard shifted down three semitones."),
+        t("c-standard", "C standard", "C2 F2 A#2 D#3 G3 C4", "Standard shifted down four semitones. Thick strings keep the low C firm."),
+        t("b-standard", "B standard", "B1 E2 A2 D3 F#3 B3", "Standard shifted down five semitones, the range of a baritone guitar."),
+        t("drop-c-sharp", "Drop C\u266F", "C#2 G#2 C#3 F#3 A#3 D#4", "Half step down with the low string dropped another tone."),
+        t("drop-c", "Drop C", "C2 G2 C3 F3 A3 D4", "D standard with the low string dropped another tone."),
+        t("dadgad", "DADGAD", "D2 A2 D3 G3 A3 D4", "Modal and open-sounding; Celtic and folk fingerstyle."),
+        t("open-g", "Open G", "D2 G2 D3 G3 B3 D4", "Strums a G major chord open. Slide and Keith Richards riffs."),
+        t("open-d", "Open D", "D2 A2 D3 F#3 A3 D4", "Strums a D major chord open. Slide and folk."),
+        t("open-e", "Open E", "E2 B2 E3 G#3 B3 E4", "Strums an E major chord open. Slide blues."),
+        t("open-c", "Open C", "C2 G2 C3 G3 C4 E4", "Wide, resonant open C major.")
+      ]
+    },
+    {
+      id: "bass",
+      name: "Bass",
+      minHz: 25,
+      tunings: [
+        t("standard", "Standard (4)", "E1 A1 D2 G2", "An octave below the guitar's four lowest strings."),
+        t("drop-d", "Drop D", "D1 A1 D2 G2"),
+        t("five", "5-string", "B0 E1 A1 D2 G2", "Adds a low B below standard."),
+        t("half-down", "Half step down", "D#1 G#1 C#2 F#2")
+      ]
+    },
+    {
+      id: "ukulele",
+      name: "Ukulele",
+      minHz: 100,
+      tunings: [
+        t("standard", "Standard (high G)", "G4 C4 E4 A4", "Re-entrant: the G string is higher than the C next to it, the 'my dog has fleas' sound."),
+        t("low-g", "Low G", "G3 C4 E4 A4", "Linear tuning with a low G for a fuller range."),
+        t("d-tuning", "D tuning", "A4 D4 F#4 B4", "Old-style, a tone higher than standard."),
+        t("baritone", "Baritone", "D3 G3 B3 E4", "Same as the top four strings of a guitar.")
+      ]
+    },
+    { id: "violin", name: "Violin", minHz: 150, tunings: [t("standard", "Standard", "G3 D4 A4 E5", "Perfect fifths.")] },
+    { id: "viola", name: "Viola", minHz: 100, tunings: [t("standard", "Standard", "C3 G3 D4 A4", "A fifth below the violin.")] },
+    { id: "cello", name: "Cello", minHz: 50, tunings: [t("standard", "Standard", "C2 G2 D3 A3", "An octave below the viola.")] },
+    { id: "mandolin", name: "Mandolin", minHz: 150, tunings: [t("standard", "Standard", "G3 D4 A4 E5", "Like the violin, in four pairs of strings.")] },
+    {
+      id: "banjo",
+      name: "Banjo",
+      minHz: 100,
+      tunings: [
+        t("open-g", "Open G (5-string)", "G4 D3 G3 B3 D4", "The short fifth string is the high drone G, played by the thumb."),
+        t("double-c", "Double C", "G4 C3 G3 C4 D4")
+      ]
+    }
+  ];
+  var instrumentById = (id) => INSTRUMENTS.find((i) => i.id === id);
+
+  // src/features/tuner/pitch.ts
+  var FRAME_MS = 1e3 / 30;
+  function detectPitch(buf, sampleRate, opts = {}) {
+    const { minHz = 60, maxHz = 1e3, threshold = 0.12, minRms = 3e-3 } = opts;
+    const W = Math.floor(buf.length / 2);
+    let sum = 0;
+    for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+    if (Math.sqrt(sum / buf.length) < minRms) return null;
+    const minTau = Math.max(2, Math.floor(sampleRate / maxHz));
+    const maxTau = Math.min(W - 1, Math.ceil(sampleRate / minHz));
+    const d = new Float32Array(maxTau + 1);
+    for (let tau2 = 1; tau2 <= maxTau; tau2++) {
+      let s2 = 0;
+      for (let i = 0; i < W; i++) {
+        const x = buf[i] - buf[i + tau2];
+        s2 += x * x;
+      }
+      d[tau2] = s2;
+    }
+    const n = new Float32Array(maxTau + 1);
+    n[0] = 1;
+    let run = 0;
+    for (let tau2 = 1; tau2 <= maxTau; tau2++) {
+      run += d[tau2];
+      n[tau2] = run === 0 ? 1 : d[tau2] * tau2 / run;
+    }
+    let tau = -1;
+    for (let t2 = minTau; t2 <= maxTau; t2++) {
+      if (n[t2] < threshold) {
+        while (t2 + 1 <= maxTau && n[t2 + 1] < n[t2]) t2++;
+        tau = t2;
+        break;
+      }
+    }
+    if (tau < 0) return null;
+    let better = tau;
+    if (tau > 1 && tau < maxTau) {
+      const a = n[tau - 1], b = n[tau], c = n[tau + 1];
+      const den = 2 * (2 * b - a - c);
+      if (den !== 0) better = tau + (c - a) / den;
+    }
+    return { freq: sampleRate / better, clarity: 1 - n[tau] };
+  }
+  var NAMES2 = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  function hzToNote(hz, a4 = 440) {
+    const exact = 69 + 12 * Math.log2(hz / a4);
+    const midi = Math.round(exact);
+    return { midi, name: NAMES2[(midi % 12 + 12) % 12], octave: Math.floor(midi / 12) - 1, cents: (exact - midi) * 100, target: a4 * 2 ** ((midi - 69) / 12) };
+  }
+  var GUITAR_STRINGS = INSTRUMENTS.find((i) => i.id === "guitar").tunings[0].strings;
+  function nearestString(hz, a4 = 440, strings = GUITAR_STRINGS) {
+    let best = 0, bestAbs = Infinity, cents = 0;
+    strings.forEach((s2, i) => {
+      const c = 1200 * Math.log2(hz / (a4 * 2 ** ((s2.midi - 69) / 12)));
+      if (Math.abs(c) < bestAbs) {
+        bestAbs = Math.abs(c);
+        best = i;
+        cents = c;
+      }
+    });
+    return { index: best, cents };
+  }
+  var SMOOTH_N = 6;
+  var JUMP_CENTS = 50;
+  function createSmoother() {
+    let hist = [];
+    let pending = null;
+    const avg = () => {
+      let s2 = 0, ws = 0;
+      hist.forEach((h, i) => {
+        const w = (i + 1) * h.w;
+        s2 += h.c * w;
+        ws += w;
+      });
+      return s2 / ws;
+    };
+    return {
+      push(p) {
+        const r = { c: 1200 * Math.log2(p.freq), w: Math.max(0.05, p.clarity) };
+        if (hist.length && Math.abs(r.c - avg()) > JUMP_CENTS) {
+          if (pending && Math.abs(r.c - pending.c) <= JUMP_CENTS) {
+            hist = [pending];
+            pending = null;
+          } else {
+            pending = r;
+            return 2 ** (avg() / 1200);
+          }
+        } else pending = null;
+        hist.push(r);
+        if (hist.length > SMOOTH_N) hist.shift();
+        return 2 ** (avg() / 1200);
+      },
+      reset() {
+        hist = [];
+        pending = null;
+      }
+    };
+  }
+
+  // src/features/tuner/choice.ts
+  var TUNER_INSTRUMENTS = ["chromatic", "guitar", "bass", "ukulele", "violin"].map((id) => instrumentById(id));
+  var DEFAULT_CHOICE = { instrument: "guitar", tuning: "standard", a4: 440 };
+  var A4_MIN = 400;
+  var A4_MAX = 480;
+  var clampA4 = (n) => Math.max(A4_MIN, Math.min(A4_MAX, Math.round(n * 10) / 10));
+  function sanitiseChoice(raw) {
+    const inst = TUNER_INSTRUMENTS.find((i) => i.id === raw?.instrument);
+    if (!inst) return null;
+    const tuning = inst.tunings.find((t2) => t2.id === raw?.tuning)?.id ?? inst.tunings[0]?.id ?? "";
+    const a4 = Number(raw?.a4);
+    return { instrument: inst.id, tuning, a4: Number.isFinite(a4) && a4 > 0 ? clampA4(a4) : 440 };
+  }
+  var withInstrument = (c, id) => ({ ...c, instrument: id, tuning: instrumentById(id)?.tunings[0]?.id ?? "" });
+  function resolveChoice(c) {
+    const instrument = instrumentById(c.instrument) ?? instrumentById(DEFAULT_CHOICE.instrument);
+    return { instrument, tuning: instrument.tunings.find((t2) => t2.id === c.tuning) ?? instrument.tunings[0] };
+  }
+  function readHz(hz, c) {
+    const note3 = hzToNote(hz, c.a4);
+    const strings = resolveChoice(c).tuning?.strings ?? [];
+    if (!strings.length) return { name: note3.name, octave: note3.octave, cents: note3.cents, heard: note3, string: null };
+    const t2 = nearestString(hz, c.a4, strings);
+    const s2 = strings[t2.index];
+    return { name: s2.name, octave: s2.octave, cents: t2.cents, heard: note3, string: t2.index };
+  }
 
   // src/lib/chordKit/shapes.ts
   var N = null;
@@ -2946,6 +3147,7 @@ var MusickitTheory = (() => {
   var ALL_SHAPES = [...RICH_SHAPES, ...OPEN_RICH];
   var OPEN_PITCH = [0, 5, 10, 15, 19, 24];
   var OPEN_NOTE = [4, 9, 2, 7, 11, 4];
+  var OPEN_MIDI = [40, 45, 50, 55, 59, 64];
   var ROOT_INDEX = { 6: 0, 5: 1, 4: 2, 3: 3, 1: 5 };
   function rootFretFor(sh, rootPc2) {
     if (sh.at !== void 0) return sh.at;
@@ -3172,204 +3374,12 @@ var MusickitTheory = (() => {
     }
   ];
 
-  // src/features/theory/tunings.ts
-  var SHARPS2 = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-  var s = (spec) => spec.split(" ").map((n) => {
-    const m = /^([A-G]#?)(-?\d)$/.exec(n);
-    if (!m) throw new Error(`bad note ${n}`);
-    const octave = Number(m[2]);
-    return { name: m[1], octave, midi: (octave + 1) * 12 + SHARPS2.indexOf(m[1]) };
-  });
-  var t = (id, name, spec, note3) => ({ id, name, strings: s(spec), note: note3 });
-  var INSTRUMENTS = [
-    { id: "chromatic", name: "Chromatic", minHz: 40, tunings: [] },
-    {
-      id: "guitar",
-      name: "Guitar",
-      minHz: 50,
-      tunings: [
-        t("standard", "Standard", "E2 A2 D3 G3 B3 E4", "The default: fourths between strings, a major third between G and B."),
-        t("half-down", "Half step down", "D#2 G#2 C#3 F#3 A#3 D#4", "Standard shifted down a semitone. Easier bends, darker sound; Hendrix, SRV, Van Halen."),
-        t("d-standard", "D standard", "D2 G2 C3 F3 A3 D4", "Standard shifted down a whole tone. Heavy rock and metal."),
-        t("drop-d", "Drop D", "D2 A2 D3 G3 B3 E4", "Low E down to D. One-finger power chords and a deeper low end."),
-        t("drop-c", "Drop C", "C2 G2 C3 F3 A3 D4", "D standard with the low string dropped another tone."),
-        t("dadgad", "DADGAD", "D2 A2 D3 G3 A3 D4", "Modal and open-sounding; Celtic and folk fingerstyle."),
-        t("open-g", "Open G", "D2 G2 D3 G3 B3 D4", "Strums a G major chord open. Slide and Keith Richards riffs."),
-        t("open-d", "Open D", "D2 A2 D3 F#3 A3 D4", "Strums a D major chord open. Slide and folk."),
-        t("open-e", "Open E", "E2 B2 E3 G#3 B3 E4", "Strums an E major chord open. Slide blues."),
-        t("open-c", "Open C", "C2 G2 C3 G3 C4 E4", "Wide, resonant open C major.")
-      ]
-    },
-    {
-      id: "bass",
-      name: "Bass",
-      minHz: 25,
-      tunings: [
-        t("standard", "Standard (4)", "E1 A1 D2 G2", "An octave below the guitar's four lowest strings."),
-        t("drop-d", "Drop D", "D1 A1 D2 G2"),
-        t("five", "5-string", "B0 E1 A1 D2 G2", "Adds a low B below standard."),
-        t("half-down", "Half step down", "D#1 G#1 C#2 F#2")
-      ]
-    },
-    {
-      id: "ukulele",
-      name: "Ukulele",
-      minHz: 100,
-      tunings: [
-        t("standard", "Standard (high G)", "G4 C4 E4 A4", "Re-entrant: the G string is higher than the C next to it, the 'my dog has fleas' sound."),
-        t("low-g", "Low G", "G3 C4 E4 A4", "Linear tuning with a low G for a fuller range."),
-        t("d-tuning", "D tuning", "A4 D4 F#4 B4", "Old-style, a tone higher than standard."),
-        t("baritone", "Baritone", "D3 G3 B3 E4", "Same as the top four strings of a guitar.")
-      ]
-    },
-    { id: "violin", name: "Violin", minHz: 150, tunings: [t("standard", "Standard", "G3 D4 A4 E5", "Perfect fifths.")] },
-    { id: "viola", name: "Viola", minHz: 100, tunings: [t("standard", "Standard", "C3 G3 D4 A4", "A fifth below the violin.")] },
-    { id: "cello", name: "Cello", minHz: 50, tunings: [t("standard", "Standard", "C2 G2 D3 A3", "An octave below the viola.")] },
-    { id: "mandolin", name: "Mandolin", minHz: 150, tunings: [t("standard", "Standard", "G3 D4 A4 E5", "Like the violin, in four pairs of strings.")] },
-    {
-      id: "banjo",
-      name: "Banjo",
-      minHz: 100,
-      tunings: [
-        t("open-g", "Open G (5-string)", "G4 D3 G3 B3 D4", "The short fifth string is the high drone G, played by the thumb."),
-        t("double-c", "Double C", "G4 C3 G3 C4 D4")
-      ]
-    }
-  ];
-  var instrumentById = (id) => INSTRUMENTS.find((i) => i.id === id);
-
-  // src/features/tuner/pitch.ts
-  var FRAME_MS = 1e3 / 30;
-  function detectPitch(buf, sampleRate, opts = {}) {
-    const { minHz = 60, maxHz = 1e3, threshold = 0.12, minRms = 3e-3 } = opts;
-    const W = Math.floor(buf.length / 2);
-    let sum = 0;
-    for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
-    if (Math.sqrt(sum / buf.length) < minRms) return null;
-    const minTau = Math.max(2, Math.floor(sampleRate / maxHz));
-    const maxTau = Math.min(W - 1, Math.ceil(sampleRate / minHz));
-    const d = new Float32Array(maxTau + 1);
-    for (let tau2 = 1; tau2 <= maxTau; tau2++) {
-      let s2 = 0;
-      for (let i = 0; i < W; i++) {
-        const x = buf[i] - buf[i + tau2];
-        s2 += x * x;
-      }
-      d[tau2] = s2;
-    }
-    const n = new Float32Array(maxTau + 1);
-    n[0] = 1;
-    let run = 0;
-    for (let tau2 = 1; tau2 <= maxTau; tau2++) {
-      run += d[tau2];
-      n[tau2] = run === 0 ? 1 : d[tau2] * tau2 / run;
-    }
-    let tau = -1;
-    for (let t2 = minTau; t2 <= maxTau; t2++) {
-      if (n[t2] < threshold) {
-        while (t2 + 1 <= maxTau && n[t2 + 1] < n[t2]) t2++;
-        tau = t2;
-        break;
-      }
-    }
-    if (tau < 0) return null;
-    let better = tau;
-    if (tau > 1 && tau < maxTau) {
-      const a = n[tau - 1], b = n[tau], c = n[tau + 1];
-      const den = 2 * (2 * b - a - c);
-      if (den !== 0) better = tau + (c - a) / den;
-    }
-    return { freq: sampleRate / better, clarity: 1 - n[tau] };
-  }
-  var NAMES2 = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-  function hzToNote(hz, a4 = 440) {
-    const exact = 69 + 12 * Math.log2(hz / a4);
-    const midi = Math.round(exact);
-    return { midi, name: NAMES2[(midi % 12 + 12) % 12], octave: Math.floor(midi / 12) - 1, cents: (exact - midi) * 100, target: a4 * 2 ** ((midi - 69) / 12) };
-  }
-  var GUITAR_STRINGS = INSTRUMENTS.find((i) => i.id === "guitar").tunings[0].strings;
-  function nearestString(hz, a4 = 440, strings = GUITAR_STRINGS) {
-    let best = 0, bestAbs = Infinity, cents = 0;
-    strings.forEach((s2, i) => {
-      const c = 1200 * Math.log2(hz / (a4 * 2 ** ((s2.midi - 69) / 12)));
-      if (Math.abs(c) < bestAbs) {
-        bestAbs = Math.abs(c);
-        best = i;
-        cents = c;
-      }
-    });
-    return { index: best, cents };
-  }
-  var SMOOTH_N = 6;
-  var JUMP_CENTS = 50;
-  function createSmoother() {
-    let hist = [];
-    let pending = null;
-    const avg = () => {
-      let s2 = 0, ws = 0;
-      hist.forEach((h, i) => {
-        const w = (i + 1) * h.w;
-        s2 += h.c * w;
-        ws += w;
-      });
-      return s2 / ws;
-    };
-    return {
-      push(p) {
-        const r = { c: 1200 * Math.log2(p.freq), w: Math.max(0.05, p.clarity) };
-        if (hist.length && Math.abs(r.c - avg()) > JUMP_CENTS) {
-          if (pending && Math.abs(r.c - pending.c) <= JUMP_CENTS) {
-            hist = [pending];
-            pending = null;
-          } else {
-            pending = r;
-            return 2 ** (avg() / 1200);
-          }
-        } else pending = null;
-        hist.push(r);
-        if (hist.length > SMOOTH_N) hist.shift();
-        return 2 ** (avg() / 1200);
-      },
-      reset() {
-        hist = [];
-        pending = null;
-      }
-    };
-  }
-
-  // src/features/tuner/choice.ts
-  var TUNER_INSTRUMENTS = ["chromatic", "guitar", "bass", "ukulele", "violin"].map((id) => instrumentById(id));
-  var DEFAULT_CHOICE = { instrument: "guitar", tuning: "standard", a4: 440 };
-  var A4_MIN = 400;
-  var A4_MAX = 480;
-  var clampA4 = (n) => Math.max(A4_MIN, Math.min(A4_MAX, Math.round(n * 10) / 10));
-  function sanitiseChoice(raw) {
-    const inst = TUNER_INSTRUMENTS.find((i) => i.id === raw?.instrument);
-    if (!inst) return null;
-    const tuning = inst.tunings.find((t2) => t2.id === raw?.tuning)?.id ?? inst.tunings[0]?.id ?? "";
-    const a4 = Number(raw?.a4);
-    return { instrument: inst.id, tuning, a4: Number.isFinite(a4) && a4 > 0 ? clampA4(a4) : 440 };
-  }
-  var withInstrument = (c, id) => ({ ...c, instrument: id, tuning: instrumentById(id)?.tunings[0]?.id ?? "" });
-  function resolveChoice(c) {
-    const instrument = instrumentById(c.instrument) ?? instrumentById(DEFAULT_CHOICE.instrument);
-    return { instrument, tuning: instrument.tunings.find((t2) => t2.id === c.tuning) ?? instrument.tunings[0] };
-  }
-  function readHz(hz, c) {
-    const note3 = hzToNote(hz, c.a4);
-    const strings = resolveChoice(c).tuning?.strings ?? [];
-    if (!strings.length) return { name: note3.name, octave: note3.octave, cents: note3.cents, heard: note3, string: null };
-    const t2 = nearestString(hz, c.a4, strings);
-    const s2 = strings[t2.index];
-    return { name: s2.name, octave: s2.octave, cents: t2.cents, heard: note3, string: t2.index };
-  }
-
   // scripts/ug-theory/entry.ts
   var SITE = "https://attunr.app";
   var LETTER_PC2 = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
   var ascii = (s2) => s2.replace(/♭/g, "b").replace(/♯/g, "#");
   var mod12 = (n) => (n % 12 + 12) % 12;
-  var pretty = (s2) => s2.replace(/#/g, "\u266F").replace(/(?<=[A-G])b|b(?=\d)/g, "\u266D");
+  var pretty = (s2) => s2.replace(/#/g, "\u266F").replace(/(?<=[A-G]b*)b|b(?=\d)/g, "\u266D");
   function notePc(s2) {
     const m = ascii(s2.trim()).match(/^([a-g])([#b]*)$/i);
     if (!m) return null;
@@ -3394,16 +3404,47 @@ var MusickitTheory = (() => {
     return { sym, root, pcs: names2.map((n) => notePc(n)).filter((p) => p !== null), names: names2.map(pretty), minor, dim, suffix: pretty(suffix) };
   }
   var rootPc = (sym) => parseChord(sym)?.root ?? null;
-  var ctxOf = (k) => makeKeyContext(k.pc, 0, k.minor ? 5 : 0);
-  var keyLabel = (k) => `${keyName(k.pc)} ${k.minor ? "minor" : "major"}`;
+  var SHARP_MINORS = /* @__PURE__ */ new Map([[1, { name: "C\u266F", letter: 0 }], [8, { name: "G\u266F", letter: 4 }]]);
+  var sharpTonic = (k) => k.minor && !k.flat ? SHARP_MINORS.get(mod12(k.pc)) : void 0;
+  var homeName = (k) => sharpTonic(k)?.name ?? keyName(k.pc);
+  var KEY_SCALES = [
+    { group: "Major and minor", scales: [{ id: "major", name: "Major" }, { id: "minor", name: "Minor" }] },
+    ...[
+      { group: "Modes", ids: ["dorian", "phrygian", "lydian", "mixolydian", "locrian"] },
+      { group: "Other minor scales", ids: ["harmonic-minor", "melodic-minor", "hungarian-minor"] },
+      // the ones with a plain major or minor chord on their home note, so a song can sit in them
+      { group: "More scales", ids: ["phrygian-dominant", "lydian-dominant", "mixolydian-flat-6", "dorian-sharp-4", "double-harmonic-major"] }
+    ].map(({ group, ids }) => ({ group, scales: ids.map((id) => ({ id, name: findModePage(id).name })) }))
+  ];
+  var MODES2 = new Map(
+    KEY_SCALES.slice(1).flatMap((g) => g.scales.map(({ id }) => [id, findModePage(id)]))
+  );
+  var ctxOf = (k) => {
+    const m = k.mode ? MODES2.get(k.mode) : void 0;
+    const ctx = m ? makeKeyContext(k.pc, m.familyIndex, m.modeIndex) : makeKeyContext(k.pc, 0, k.minor ? 5 : 0);
+    const sharp = sharpTonic(k);
+    if (!sharp) return ctx;
+    const names2 = spell(sharp.letter, mod12(k.pc), ctx.steps);
+    return { ...ctx, names: names2, chords: ctx.chords.map((c, d) => ({ ...c, root: names2[d] })) };
+  };
+  var inName = (name) => name.replace(/^(Harmonic|Melodic|Double)/, (w) => w.toLowerCase());
+  var keyLabel = (k) => `${homeName(k)} ${k.mode && MODES2.has(k.mode) ? inName(MODES2.get(k.mode).name) : k.minor ? "minor" : "major"}`;
+  var keySteps = (k) => ctxOf(k).steps;
   var keyLabelOf = (k) => keyLabel(k);
   var SHARP_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
   var FLAT_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
   var FLAT_MAJORS = /* @__PURE__ */ new Set([5, 10, 3, 8, 1, 6]);
+  function usesFlats(key) {
+    if (!key) return false;
+    const m = key.mode ? MODES2.get(key.mode) : void 0;
+    const family = m && FAMILIES[m.familyIndex];
+    if (!m || !family || family.scales) return FLAT_MAJORS.has(mod12(key.pc + (key.minor ? 3 : 0)));
+    const parent = key.pc - family.parent[m.modeIndex];
+    return FLAT_MAJORS.has(mod12(parent + (family.id === "major" ? 0 : 3)));
+  }
   function transposeChord(sym, semis, key) {
     if (!mod12(semis)) return sym;
-    const flats = key ? FLAT_MAJORS.has(mod12(key.pc + (key.minor ? 3 : 0))) : false;
-    const names2 = flats ? FLAT_NAMES : SHARP_NAMES;
+    const names2 = usesFlats(key) ? FLAT_NAMES : SHARP_NAMES;
     const move = (note3) => {
       const pc = notePc(note3);
       return pc === null ? note3 : names2[mod12(pc + semis)];
@@ -3413,29 +3454,42 @@ var MusickitTheory = (() => {
     return move(m[1]) + m[2] + (m[3] ? "/" + move(m[3]) : "");
   }
   function noteName(midi, key) {
-    const flats = key ? FLAT_MAJORS.has(mod12(key.pc + (key.minor ? 3 : 0))) : false;
-    return (flats ? FLAT_NAMES : SHARP_NAMES)[mod12(midi)];
+    return (usesFlats(key) ? FLAT_NAMES : SHARP_NAMES)[mod12(midi)];
   }
   function parseKey(s2) {
+    const [, note3, scale] = ascii(String(s2 ?? "").trim()).match(/^([a-g][#b]?)\s+(\S+)$/i) ?? [];
+    const mode = scale?.toLowerCase();
+    if (mode && MODES2.has(mode)) {
+      const pc2 = notePc(note3);
+      return withFlat(note3, { pc: pc2, minor: ctxOf({ pc: pc2, minor: false, mode }).steps[2] === 3, mode });
+    }
     const m = ascii(String(s2 ?? "").trim()).match(/^([a-g][#b]?)\s*(m|min|minor|maj|major)?$/i);
     if (!m) return null;
     const pc = notePc(m[1]);
-    return pc === null ? null : { pc, minor: !!m[2] && /^m(in(or)?)?$/i.test(m[2]) };
+    return pc === null ? null : withFlat(m[1], { pc, minor: !!m[2] && /^m(in(or)?)?$/i.test(m[2]) });
+  }
+  var withFlat = (note3, k) => k.minor && SHARP_MINORS.has(k.pc) && /b$/.test(note3) ? { ...k, flat: true } : k;
+  function core(c) {
+    const iv = c.pcs.map((p) => mod12(p - c.root));
+    const third = iv.some((v) => v === 3 || v === 4);
+    return c.pcs.filter((_, i) => [0, 3, 4, 6, 7, 8].includes(iv[i]) || !third && (iv[i] === 2 || iv[i] === 5));
   }
   function keyScore(k, chords2) {
     const ctx = ctxOf(k);
     const scale = new Set(ctx.steps.map((s2) => mod12(k.pc + s2)));
-    const isTonic = (c) => !!c && c.root === k.pc && c.minor === k.minor;
-    let score = chords2.filter((c) => c.pcs.every((p) => scale.has(p))).length;
+    const isTonic = (c) => !!c && c.root === k.pc && c.minor === k.minor && !c.dim;
+    const isFifth = (c) => c.root === mod12(k.pc + 7) && !c.minor && !c.dim;
+    let score = chords2.filter((c) => core(c).every((p) => scale.has(p))).length;
     score += chords2.filter((c) => isTonic(c)).length * 0.5;
     if (isTonic(chords2[0])) score += 2;
     if (isTonic(chords2[chords2.length - 1])) score += 2;
+    for (let i = 1; i < chords2.length; i++) if (isTonic(chords2[i]) && isFifth(chords2[i - 1])) score += 1;
     return score;
   }
   function inScale(k, chords2) {
     const ctx = ctxOf(k);
     const scale = new Set(ctx.steps.map((s2) => mod12(k.pc + s2)));
-    return chords2.filter((c) => c.pcs.every((p) => scale.has(p))).length;
+    return chords2.filter((c) => core(c).every((p) => scale.has(p))).length;
   }
   function likelyKey(given, chords2) {
     const best = guessKey(chords2);
@@ -3444,25 +3498,29 @@ var MusickitTheory = (() => {
     if (gain < Math.max(2, Math.ceil(chords2.length / 5))) return null;
     return keyScore(best, chords2) > keyScore(given, chords2) ? best : null;
   }
+  function rankKeys(chords2) {
+    const all6 = [];
+    for (let pc = 0; pc < 12; pc++) for (const minor of [false, true]) all6.push({ k: { pc, minor }, s: keyScore({ pc, minor }, chords2) });
+    return all6.sort((a, b) => b.s - a.s).map((x) => x.k);
+  }
   function guessKey(chords2) {
-    if (!chords2.length) return null;
-    let best = null;
-    let bestScore = -1;
-    for (let pc = 0; pc < 12; pc++)
-      for (const minor of [false, true]) {
-        const s2 = keyScore({ pc, minor }, chords2);
-        if (s2 > bestScore) [best, bestScore] = [{ pc, minor }, s2];
-      }
-    return best;
+    return chords2.length ? rankKeys(chords2)[0] : null;
   }
   var NUMERALS = ["I", "\u266DII", "II", "\u266DIII", "III", "IV", "\u266FIV", "V", "\u266DVI", "VI", "\u266DVII", "VII"];
+  function ownDegree(step, ctx) {
+    const d = ctx.steps.indexOf(step);
+    if (d < 0) return null;
+    const by = step - MAJOR[d];
+    return (by < 0 ? "\u266D".repeat(-by) : "\u266F".repeat(by)) + (d + 1);
+  }
   function chordInKey(c, k, ctx) {
-    const num = NUMERALS[mod12(c.root - k.pc)];
+    const own = ownDegree(mod12(c.root - k.pc), ctx);
+    const num = own ? own.replace(/\d/, (d) => ["I", "II", "III", "IV", "V", "VI", "VII"][Number(d) - 1]) : NUMERALS[mod12(c.root - k.pc)];
     const roman = (c.minor || c.dim ? num.toLowerCase() : num) + (c.dim ? "\xB0" : "") + c.suffix;
     const scale = new Set(ctx.steps.map((s2) => mod12(k.pc + s2)));
     const major = makeKeyContext(k.pc, 0, 0);
     const notes = c.names.map((name, i) => {
-      const d = degreeLabel(c.pcs[i], major);
+      const d = ownDegree(mod12(c.pcs[i] - k.pc), ctx) ?? degreeLabel(c.pcs[i], major);
       return { name, degree: d === "R" ? "1" : d };
     });
     return { roman, notes, outside: c.names.filter((_, i) => !scale.has(c.pcs[i])) };
@@ -3480,122 +3538,133 @@ var MusickitTheory = (() => {
   }
   var ORDINALS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th"];
   var SUFFIX_LINES = {
-    "7": "The 7 adds the \u266D7 note.",
-    maj7: "The maj7 adds the 7 note, a half step below the root.",
-    "6": "The 6 adds the 6th note.",
-    "9": "The 9 adds the \u266D7 and the 9th, the 2nd note an octave up.",
-    add9: "The add9 adds the 9th, the 2nd note an octave up.",
-    add2: "The add2 adds the 2nd note.",
-    sus4: "The sus4 swaps the 3rd for the 4th note, so the chord is neither major nor minor.",
-    sus2: "The sus2 swaps the 3rd for the 2nd note, so the chord is neither major nor minor.",
-    sus: "The sus swaps the 3rd for the 4th note, so the chord is neither major nor minor.",
-    "7sus4": "The 7sus4 swaps the 3rd for the 4th note and adds the \u266D7.",
-    "5": "A power chord: only the root and the 5th, with no 3rd, so it is neither major nor minor.",
-    "\xB07": "The 7 on a diminished chord adds a note a half step below the \u266D7, so all four notes are the same distance apart.",
-    "\xF87": "Half-diminished: a diminished chord with the \u266D7 added."
+    "7": (n) => `The 7 adds the ${n(10)} note.`,
+    maj7: (n) => `The maj7 adds the ${n(11)} note.`,
+    "6": (n) => `The 6 adds the ${n(9)} note.`,
+    "9": (n) => `The 9 adds the ${n(10)} and ${n(2)} notes.`,
+    add9: (n) => `The add9 adds the ${n(2)} note.`,
+    add2: (n) => `The add2 adds the ${n(2)} note.`,
+    sus4: (n) => `The ${n(5)} note replaces the 3rd, so the chord is neither major nor minor.`,
+    sus2: (n) => `The ${n(2)} note replaces the 3rd, so the chord is neither major nor minor.`,
+    sus: (n) => `The ${n(5)} note replaces the 3rd, so the chord is neither major nor minor.`,
+    "7sus4": (n) => `The ${n(5)} note replaces the 3rd, so the chord is neither major nor minor. The 7 adds the ${n(10)} note.`,
+    "5": () => "It's a power chord: only the root and the 5th, so it is neither major nor minor.",
+    "\xB07": (n) => `The 7 adds the ${n(9)} note.`,
+    "\xF87": (n) => `It's a diminished chord with the ${n(10)} note added.`
   };
+  var ODD_NAME = /^(E♯|B♯|C♭|F♭)$|♯♯|♭♭/;
   function explainChord(sym, key) {
     const c = parseChord(sym);
     if (!c) return null;
-    const r = chordInKey(c, key, ctxOf(key));
-    const tonic = keyName(key.pc);
-    const home = `${tonic}${key.minor ? "m" : ""}`;
+    const ctx = ctxOf(key);
+    const r = chordInKey(c, key, ctx);
     const label = keyLabel(key);
     const step = mod12(c.root - key.pc);
-    const rootName = c.names[0];
-    const name = pretty(sym.split("/")[0]);
-    const sus = /^(7?sus|5$)/.test(c.suffix);
-    const has = (semis) => c.pcs.some((p) => mod12(p - c.root) === semis);
-    const aug = !c.minor && !c.dim && has(8) && !has(7);
-    const lines = [];
-    const scale = ctxOf(key).steps.map((st) => mod12(st));
+    const scale = ctx.steps;
     const at = scale.indexOf(step);
-    const leadsTo = (plain) => {
-      const target = scale.indexOf(mod12(step + 5));
-      if (!plain || target < 0) return "";
-      const third = mod12(scale[(target + 2) % 7] - scale[target]);
-      const fifth = mod12(scale[(target + 4) % 7] - scale[target]);
-      if (fifth !== 7) return "";
-      const to = `${keyName(mod12(key.pc + scale[target]))}${third === 3 ? "m" : ""}`;
-      return `It could lead to the ${ORDINALS[target]} chord, ${to}, the way the 5th chord leads to the 1st.`;
+    const sus = /^(7?sus|5$)/.test(c.suffix);
+    const noteAt = (semis) => {
+      const name = c.names[c.pcs.findIndex((p) => mod12(p - c.root) === semis)];
+      return name && ODD_NAME.test(name) ? `${name} (${keyName(notePc(name))})` : name;
     };
-    if (at >= 0) lines.push(`The ${name} chord is the ${ORDINALS[at]} chord of ${label}, with ${rootName} at its root note.`);
-    else {
-      lines.push(`The ${name} chord is not in ${label}: ${rootName} is not one of its notes.`);
-      const plain = !c.minor && !c.dim && !sus && !aug;
-      const parallel = { pc: key.pc, minor: !key.minor };
-      if (chordInKey(c, parallel, ctxOf(parallel)).outside.length === 0)
-        lines.push(`It could be borrowed from ${keyLabel(parallel)}, which sounds ${key.minor ? "brighter" : "darker"}.`);
-      const lead2 = leadsTo(plain);
-      if (lead2) lines.push(lead2);
-      if (step === 1 && plain) lines.push(`It could be the chord a half step above the 1st chord, which leads down to ${home}.`);
-      const below = scale.indexOf(mod12(step - 1));
-      const above = scale.indexOf(mod12(step + 1));
-      if (below >= 0 && above >= 0)
-        lines.push(`It could be a passing chord between the ${ORDINALS[below]} and ${ORDINALS[above]} chords, a half step from each.`);
-      if (lines.length === 1) lines.push("It could be a chord from another key, used for a change of colour.");
+    const aug = !c.minor && !c.dim && !!noteAt(8) && !noteAt(7);
+    const plain = !c.minor && !c.dim && !sus && !aug;
+    const lines = [];
+    const own = (d) => {
+      const { tri, root } = ctx.chords[d];
+      return tri === "other" ? null : (ODD_NAME.test(root) ? keyName(mod12(key.pc + scale[d])) : root) + TRIAD_SUFFIX[tri];
+    };
+    const home = own(0) ?? homeName(key);
+    const target = scale.indexOf(mod12(step + 5));
+    const leads = plain && step !== 7 && target >= 0 && ["maj", "min"].includes(ctx.chords[target].tri);
+    const lead = target === 0 ? "" : `It can lead to the ${ORDINALS[target]} chord, ${target >= 0 ? own(target) : ""}.`;
+    const parallels = [{ pc: key.pc, minor: key.minor }, { pc: key.pc, minor: !key.minor }].slice(key.mode ? 0 : 1);
+    const from = parallels.find((k) => !chordInKey(c, k, ctxOf(k)).outside.length);
+    const borrowed = from && `It's a chord of ${keyLabel(from)}${from.minor === key.minor ? "" : `, which sounds ${key.minor ? "brighter" : "darker"}`}.`;
+    if (at >= 0) {
+      const { tri } = ctx.chords[at];
+      const have = c.dim || c.suffix === "\xF87" ? "dim" : c.minor ? "min" : "maj";
+      const usual = !sus && !aug && tri !== "other" && tri !== have;
+      if (usual) lines.push(`In ${label} the ${ORDINALS[at]} chord is normally ${c.names[0]}${TRIAD_SUFFIX[tri]}.`);
+      else if (at === 0 && !sus && !aug) lines.push(`This is the 1st chord of ${label}, the home chord that songs in this key often end on.`);
+      else lines.push(`This is the ${ORDINALS[at]} chord of ${label}.`);
+      if (ctx.names[at] !== c.names[0]) lines.push(`The key's ${ORDINALS[at]} note is ${ctx.names[at]}, the same note as ${c.names[0]}.`);
+      if (step === 7 && plain) lines.push(usual ? `Played major, it pulls harder back to the home chord, ${home}.` : `It pulls back to the home chord, ${home}.`);
+      else if (usual) {
+        if (borrowed) lines.push(borrowed);
+        if (leads && lead) lines.push(lead);
+      }
+    } else {
+      lines.push(`This chord is from outside ${label}.`);
+      if (borrowed) lines.push(borrowed);
+      if (leads && lead) lines.push(lead);
+      if (step === 1 && plain) lines.push(`It can move down a half step to the home chord, ${home}.`);
+      const [below, above] = [scale.indexOf(mod12(step - 1)), scale.indexOf(mod12(step + 1))];
+      if (lines.length === 1 && below >= 0 && above >= 0 && own(below) && own(above))
+        lines.push(`It can be a passing chord between ${own(below)} and ${own(above)}.`);
     }
-    if (aug) lines.push("It's augmented, which means its 5th is a half step higher than in the major chord.");
-    let usual = "";
-    if (at >= 0 && !sus) {
-      const third = mod12(scale[(at + 2) % 7] - step);
-      const fifth = mod12(scale[(at + 4) % 7] - step);
-      const want = third === 4 ? "" : fifth === 6 ? "dim" : "m";
-      const have = c.dim || c.suffix === "\xF87" ? "dim" : c.minor ? "m" : "";
-      if (!aug && want !== have) usual = `${rootName}${want}`;
-    }
-    const lead = usual && step !== 7 ? leadsTo(!c.minor && !c.dim && !sus && !aug) : "";
-    const pulls = step === 7 && !c.minor && !c.dim && !sus && !aug;
-    if (usual && pulls && key.minor)
-      lines.push(`In ${label} it's normally ${usual}. Songs make it major so it pulls harder back to the 1st chord, ${home}.`);
-    else {
-      if (usual) lines.push(`In ${label} it's normally ${usual}.`);
-      if (pulls) lines.push(`It pulls back to the 1st chord, ${home}.`);
-    }
-    if (lead) lines.push(lead);
+    if (aug) lines.push(`Its 5th, ${noteAt(8)}, is a half step higher than in the major chord.`);
     const extra = SUFFIX_LINES[c.dim && c.suffix === "7" ? "\xB07" : c.suffix];
-    if (extra) lines.push(extra);
+    if (extra) lines.push(extra(noteAt));
     const bass = sym.split("/")[1];
-    if (bass) lines.push(`/${pretty(bass)} puts ${pretty(bass)} at the bottom of the chord.`);
-    if (step === 0 && c.minor === key.minor && !c.dim && !sus && !aug) lines.push("It's the home chord, so songs in this key often end on it.");
+    if (bass) lines.push(`Play ${pretty(bass)} as the lowest note.`);
     return { roman: r.roman, inKey: r.outside.length === 0, lines, notes: r.notes, outside: r.outside };
   }
-  function chordBox(sym) {
+  function chordBoxes(sym) {
     const c = parseChord(sym.split("/")[0]);
-    if (!c) return null;
-    const bass = sym.includes("/") ? notePc(ascii(sym.split("/")[1])) : null;
+    if (!c) return [];
+    const bass = sym.includes("/") ? notePc(sym.split("/")[1]) : null;
     const want = new Set(c.pcs.map((p) => mod12(p - c.root)));
     const rank = { easy: 0, medium: 1, hard: 2 };
-    let best = null;
+    const found = [];
     for (const sh of ALL_SHAPES) {
       if (!fitsRoot(sh, c.root)) continue;
-      const semis = shapeSemitones(sh);
-      const have = new Set(semis.filter((v) => v !== null));
+      const have = new Set(shapeSemitones(sh).filter((v) => v !== null));
       if (have.size !== want.size || [...have].some((v) => !want.has(v))) continue;
       const rf = rootFretFor(sh, c.root);
       const frets = sh.f.map((v) => v === null ? null : rf + v);
-      if (bass !== null) {
-        const low = frets.findIndex((f) => f !== null);
-        if (mod12(OPEN_NOTE[low] + frets[low]) !== bass) continue;
-      }
       const unplayed = frets.filter((f) => f === null).length;
       const score = (sh.at !== void 0 ? 0 : 100) + rank[shapeDifficulty(sh)] * 10 + rf * 2 + unplayed * 6 + (sh.fg ? 0 : 30);
-      if (!best || score < best.score) best = { box: { frets, fingers: shapeFingers(sh, rf) }, score };
+      const low = frets.findIndex((f) => f !== null);
+      if (bass === null || mod12(OPEN_NOTE[low] + frets[low]) === bass) found.push({ box: { frets, fingers: shapeFingers(sh, rf) }, score });
+      else for (const box of withBass(frets, bass, new Set(c.pcs))) found.push({ box, score: score + 20 });
     }
-    return best?.box ?? null;
+    const seen = /* @__PURE__ */ new Set();
+    return found.sort((a, b) => a.score - b.score).map((x) => x.box).filter((b) => !seen.has(b.frets.join()) && !!seen.add(b.frets.join()));
   }
+  function withBass(frets, bass, chord2) {
+    const out = [];
+    for (let s2 = 0; s2 < 3; s2++) {
+      const first = mod12(bass - OPEN_NOTE[s2]);
+      for (const f of [first, first + 12]) {
+        const next = frets.map((v, i) => i < s2 ? null : i === s2 ? f : v);
+        const pcs = new Set(next.flatMap((v, i) => v === null ? [] : [mod12(OPEN_NOTE[i] + v)]));
+        if ([...chord2].some((p) => !pcs.has(p))) continue;
+        if (next.some((v, i) => i > s2 && v !== null && OPEN_MIDI[i] + v <= OPEN_MIDI[s2] + f)) continue;
+        const held = next.filter((v) => !!v);
+        const low = Math.min(...held);
+        if (held.length && Math.max(...held) - low > 3) continue;
+        const barre = next.includes(0) ? 0 : held.filter((v) => v === low).length - 1;
+        if (held.length - barre > 4) continue;
+        out.push({ frets: next, fingers: null });
+      }
+    }
+    return out;
+  }
+  var chordBox = (sym) => chordBoxes(sym)[0] ?? null;
   var modeTitle = (fi, k) => {
     const n = shortModeName(FAMILIES[fi].names[k]);
-    return n === "Ionian" ? "major (Ionian)" : n === "Aeolian" ? "natural minor (Aeolian)" : n;
+    return n === "Ionian" ? "major (Ionian)" : n === "Aeolian" ? "natural minor (Aeolian)" : inName(n);
   };
-  function scalesFrom(tonic, chords2) {
+  function scalesFrom(key, chords2) {
+    const { pc: tonic, mode } = key;
     const pcs = /* @__PURE__ */ new Map();
     chords2.forEach((c) => c.pcs.forEach((p, i) => pcs.has(p) || pcs.set(p, c.names[i])));
-    return MODE_PAGES.map((m) => {
+    return [...MODE_PAGES].sort((a, b) => Number(b.slug === mode) - Number(a.slug === mode)).map((m) => {
       const ctx = makeKeyContext(tonic, m.familyIndex, m.modeIndex);
       const scale = new Set(ctx.steps.map((s2) => mod12(tonic + s2)));
       return {
-        name: `${keyName(tonic)} ${modeTitle(m.familyIndex, m.modeIndex)}`,
+        name: `${homeName(key)} ${modeTitle(m.familyIndex, m.modeIndex)}`,
         href: SITE + scaleHref(m.slug, tonic),
         outside: [...pcs].filter(([p]) => !scale.has(p)).map(([, n]) => n)
       };
@@ -3631,27 +3700,43 @@ var MusickitTheory = (() => {
       shapes = guessKey(chords2);
       if (shapes) keyFrom = "guess";
     }
-    const named = (k) => ({ name: keyLabel(k), pc: k.pc, minor: k.minor });
-    if (!shapes) return { shapes: null, sounding: null, tuningShift: tune, keyFrom, likely: null, chords: [], unread, fits: [], closest: [], pentatonic: null };
+    const written = (re) => chords2.filter((c) => re.test(ascii(c.sym))).length;
+    const [flats, sharps] = [written(/^[AD]b/), written(/^[GC]#/)];
+    const flat = flats === sharps ? !!parseKey(input.tonality)?.flat : flats > sharps;
+    const named = (k, asWritten = true) => {
+      const { flat: _, ...plain } = k;
+      const key = asWritten && flat && k.minor && SHARP_MINORS.has(mod12(k.pc)) ? { ...plain, flat } : plain;
+      return { ...key, name: keyLabel(key) };
+    };
+    const auto = shapes && keyFrom !== "none" ? { ...named(shapes), from: keyFrom } : null;
+    const candidates = chords2.length ? rankKeys(chords2).slice(0, 4).map((k) => named(k)) : [];
+    const chosen = chords2.length ? parseKey(input.key) : null;
+    if (chosen) [shapes, keyFrom] = [chosen, "user"];
+    if (!shapes)
+      return { shapes: null, sounding: null, tuningShift: tune, keyFrom, auto, candidates, likely: null, chords: [], unread, fits: [], closest: [], pentatonic: null };
     const likely = keyFrom === "ug" || keyFrom === "ug-shapes" ? likelyKey(shapes, chords2) : null;
+    shapes = named(shapes);
     const ctx = ctxOf(shapes);
     const counts = /* @__PURE__ */ new Map();
     for (const c of chords2) counts.set(c.sym, (counts.get(c.sym) ?? 0) + 1);
     const firsts = [...new Map(chords2.map((c) => [c.sym, c])).values()];
-    const all6 = scalesFrom(shapes.pc, firsts);
+    const all6 = scalesFrom(shapes, firsts);
     const fits = all6.filter((s2) => !s2.outside.length);
-    const pent = shapes.minor ? "minor-pentatonic" : "major-pentatonic";
+    const pent = shapes.minor ? "minor" : "major";
+    const pentFits = (shapes.minor ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9]).every((s2) => ctx.steps.includes(s2));
     return {
       shapes: named(shapes),
-      sounding: mod12(move) ? named({ pc: mod12(shapes.pc + move), minor: shapes.minor }) : null,
+      sounding: mod12(move) ? named({ ...shapes, pc: mod12(shapes.pc + move) }, false) : null,
       tuningShift: tune,
       keyFrom,
+      auto,
+      candidates,
       likely: likely && named(likely),
       chords: firsts.map((c) => ({ sym: c.sym, count: counts.get(c.sym) ?? 0, ...chordInKey(c, shapes, ctx) })),
       unread,
       fits,
       closest: fits.length ? [] : all6.slice(0, 2),
-      pentatonic: { name: `${keyName(shapes.pc)} ${shapes.minor ? "minor" : "major"} pentatonic`, href: SITE + scaleHref(pent, shapes.pc), outside: [] }
+      pentatonic: pentFits ? { name: `${homeName(shapes)} ${pent} pentatonic`, href: SITE + scaleHref(`${pent}-pentatonic`, shapes.pc), outside: [] } : { name: keyLabel(shapes), href: SITE + scaleHref(shapes.mode, shapes.pc), outside: [] }
     };
   }
   function findShift(written, shown, prefer = 0) {
@@ -3666,6 +3751,51 @@ var MusickitTheory = (() => {
     };
     for (const k of [.../* @__PURE__ */ new Set([mod12(prefer), 0, ...Array.from({ length: 12 }, (_, i) => i)])]) if (fits(k)) return k;
     return null;
+  }
+  var STANDARDS = [
+    { id: "guitar", midi: [40, 45, 50, 55, 59, 64] },
+    { id: "guitar", midi: [35, 40, 45, 50, 55, 59, 64] },
+    { id: "bass", midi: [28, 33, 38, 43] },
+    { id: "bass", midi: [23, 28, 33, 38, 43] },
+    { id: "ukulele", midi: [67, 60, 64, 69] }
+  ];
+  var moveFrom = (midi, pc) => (mod12(pc - midi) + 8) % 12 - 8;
+  var stringOf = (midi) => ({ name: SHARP_NAMES[mod12(midi)], octave: Math.floor(midi / 12) - 1, midi });
+  function songTuning(given, type = "") {
+    const kind = /ukulele/i.test(type) ? "ukulele" : /bass/i.test(type) ? "bass" : "guitar";
+    const value = String(given?.value ?? "").trim();
+    const words = value ? value.split(/[\s,-]+/) : STANDARDS.find((x) => x.id === kind).midi.map((m) => SHARP_NAMES[mod12(m)]);
+    const notes = words.map((w) => pretty(w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
+    const pcs = words.map(notePc);
+    const own = String(given?.name ?? "").trim();
+    const spelled = (x) => ascii(x).toLowerCase().replace(/[^a-g#]/g, "");
+    const fallback = own && spelled(own) !== spelled(value) && !/^custom$/i.test(own) ? own : "Custom tuning";
+    const fits = STANDARDS.filter((x) => x.midi.length === words.length && (words.length !== 4 || kind === "guitar" || x.id === kind));
+    if (!fits.length || pcs.some((p) => p === null)) return { name: fallback, notes, assumed: false, instrument: null, tuning: null, strings: [] };
+    const far = (x) => x.midi.reduce((n, m, i) => n + Math.abs(moveFrom(m, pcs[i])), 0);
+    const std = [...fits].sort((x, y) => far(x) - far(y))[0];
+    const instrument = INSTRUMENTS.find((i) => i.id === std.id);
+    const preset = instrument.tunings.find((t2) => t2.strings.length === pcs.length && t2.strings.every((x, i) => mod12(x.midi) === pcs[i]));
+    const midi = std.midi.map((m, i) => preset?.strings[i].midi ?? m + moveFrom(m, pcs[i]));
+    const plain = midi.every((m, i) => m === std.midi[i]);
+    return {
+      name: preset ? preset.name.replace(/ \(.*\)$/, "") : plain ? "Standard" : fallback,
+      notes,
+      assumed: !value,
+      instrument: std.id,
+      tuning: preset ?? { id: "song", name: fallback, strings: midi.map(stringOf) },
+      strings: midi.map((m, i) => ({ number: midi.length - i, note: notes.split(" ")[i], standard: SHARP_NAMES[mod12(std.midi[i])], move: m - std.midi[i] }))
+    };
+  }
+  function resolveChoice2(c) {
+    const r = resolveChoice(c);
+    return c.song ? { ...r, tuning: c.song } : r;
+  }
+  function readHz2(hz, c) {
+    if (!c.song) return readHz(hz, c);
+    const near = nearestString(hz, c.a4, c.song.strings);
+    const s2 = c.song.strings[near.index];
+    return { name: s2.name, octave: s2.octave, cents: near.cents, heard: hzToNote(hz, c.a4), string: near.index };
   }
   return __toCommonJS(entry_exports);
 })();

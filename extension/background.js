@@ -66,3 +66,61 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   );
   return true;
 });
+
+// ---------------------------------------------------------------- Reader view's microphone
+// Chrome keeps the microphone allowed on Ultimate Guitar once you allow it for Reader view's tuner. With the optional
+// contentSettings permission, attunr keeps one rule for that one site: "ask". It covers your own Allow, so Chrome asks
+// again every time the tuner starts, and the answer lasts for that start only. The rule stays in place all the time, so
+// it doesn't matter how a tuner closes (a closed tab, a crash, a restart): there is nothing left to undo.
+//
+// The rule is for Ultimate Guitar inside Ultimate Guitar (the secondary pattern). Asking about that site inside any
+// other one therefore gives your own choice, with the rule still in place. When your own choice is Block, the rule goes.
+// Chrome takes no such rule for an extension's own pages, so the toolbar tuner's permission can't be changed here.
+
+const UG = "https://tabs.ultimate-guitar.com";
+const UG_PATTERN = `${UG}/*`;
+
+const micCan = () => chrome.permissions.contains({ permissions: ["contentSettings"] });
+const micKeep = async () => (await chrome.storage.local.get("micKeep")).micKeep === true;
+
+async function applyMicRule() {
+  const can = await micCan();
+  const keep = await micKeep();
+  let blocked = false; // your own choice is Block
+  if (can) {
+    const mic = chrome.contentSettings.microphone;
+    const own = (await mic.get({ primaryUrl: `${UG}/`, secondaryUrl: "https://example.com/" })).setting;
+    blocked = own === "block";
+    if (keep || blocked) await mic.clear({}); // attunr has only this one rule
+    else await mic.set({ primaryPattern: UG_PATTERN, secondaryPattern: UG_PATTERN, setting: "ask" });
+  }
+  return { can, keep, blocked };
+}
+// One at a time, so an older change can't finish after a newer one.
+let micQueue = Promise.resolve();
+const settleMic = () => (micQueue = micQueue.then(applyMicRule, applyMicRule));
+
+// attunr's page about the microphone (tuner.html?mic): the only place that can keep the microphone allowed.
+async function openMicPage() {
+  const url = chrome.runtime.getURL("tuner.html?mic");
+  const [open] = await chrome.runtime.getContexts({ contextTypes: ["TAB"], documentUrls: [url] });
+  if (open) {
+    await chrome.tabs.update(open.tabId, { active: true });
+    await chrome.windows.update(open.windowId, { focused: true });
+  } else await chrome.tabs.create({ url });
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg?.type !== "mk-mic" || sender.id !== chrome.runtime.id) return;
+  const ours = sender.origin === location.origin; // attunr's own page, not a content script in UG's
+  (async () => {
+    if (msg.op === "ask") await chrome.storage.local.set({ micKeep: false });
+    else if (msg.op === "keep" && ours) await chrome.storage.local.set({ micKeep: true });
+    else if (msg.op === "options") await openMicPage();
+    return settleMic();
+  })().then((v) => reply({ ok: true, ...v }), (e) => reply({ ok: false, error: String(e?.message || e) }));
+  return true;
+});
+chrome.permissions.onAdded.addListener(settleMic);
+chrome.runtime.onStartup.addListener(settleMic);
+chrome.runtime.onInstalled.addListener(settleMic);

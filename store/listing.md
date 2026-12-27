@@ -23,6 +23,7 @@ See the theory behind the songs you play, and read them clearly. On any Ultimate
 • Each chord's number in the key (I, IV, V, vi…), right above the chord
 • A note outside the key shows in red, with what it changes and the nearest notes in the key
 • The scales that fit the chords, so you know what to solo with
+• Count from another key or mode, such as Dorian or harmonic minor. The chords stay as they are
 • A warning when the chords fit another key better than the one the tab gives
 
 **Reader view**
@@ -35,20 +36,24 @@ See the theory behind the songs you play, and read them clearly. On any Ultimate
 **Play along**
 • Autoscroll at the speed you set. Space starts and stops it, and + and − change the speed
 • Transpose, and Transpose to no capo
-• Point at a chord to see its shape, its notes and its place in the key. Click it to hear it
+• Point at a chord to see its shape, its notes and its place in the key. Click it to hear it, and flick through its other shapes
 • A metronome, or a drum groove (Pop, Rock, Ballad, Swing, Blues shuffle, Bossa nova, Funk, Reggae). Change the swing, the volume and the steps to make your own
 • Change the tempo with + and −, or double-click it to type one
 • A tuner, in Reader view and from the toolbar button
+• The song's tuning, string by string, and a tuner that opens set to it
 
 **Your songs**
 • Notes on any line or on the whole song, synced to your other computers through Chrome
 • Search your liked songs from Ultimate Guitar: press L, type a few letters, press Enter
+• Sort them by last liked, last opened or A–Z
+• Make playlists, and add a song with one button
+• Find new songs: type a name and Ultimate Guitar's search opens in a new tab
 
 **Note names**
 On official and Pro tabs, the names of the notes show as the player plays them.
 
 **Privacy**
-No account, no tracking, no analytics. Your notes and settings stay in your browser. The tuner listens only while it's open, and the sound never leaves your computer. The source code is open on GitHub.
+No account, no tracking, no analytics. Your notes and settings stay in your browser. The tuner listens only while it's open and its tab is showing, and the sound never leaves your computer. The source code is open on GitHub.
 
 The key and the chord numbers are worked out from each tab, so they can sometimes be wrong.
 Not affiliated with Ultimate Guitar. "Ultimate Guitar" is a trademark of its owner.
@@ -59,7 +64,10 @@ Not affiliated with Ultimate Guitar. "Ultimate Guitar" is a trademark of its own
 Helps guitarists play songs from Ultimate Guitar chords pages: it shows the music theory of the song (key, chord numbers, fitting scales) and gives a high-contrast reader view of the tab with autoscroll, a metronome, a tuner and personal notes.
 
 **Why `storage` is needed**
-Saves the user's notes for each song in Chrome sync storage, so they persist and follow the user to their other computers. Nothing is sent to any server.
+Saves the user's notes for each song in Chrome sync storage, so they persist and follow the user to their other computers. Saves the user's playlists, the time each song was last opened and the microphone choice in Chrome local storage, on this computer only. Nothing is sent to any server.
+
+**Why `contentSettings` (optional) is needed**
+Used for one setting on one site: the microphone on https://tabs.ultimate-guitar.com. Reader view's tuner runs in that page, so Chrome keeps the microphone allowed there after the tuner closes. With this permission the extension sets that one setting to "ask", so Chrome asks each time the tuner starts. It is optional, requested only when the user presses "Ask me each time", and the user can turn it off. No other site or setting is changed.
 
 **Why the host permission `https://www.ultimate-guitar.com/user/mytabs` is needed**
 When the user opens Liked songs in Reader view, the extension loads the user's own saved tabs page on Ultimate Guitar, with their existing login, so it can list their liked songs. The list is read in the browser and only shown to the user. It is never stored remotely or sent anywhere.
@@ -68,7 +76,7 @@ When the user opens Liked songs in Reader view, the extension loads the user's o
 The extension adds the theory panel and reader view to Ultimate Guitar tab pages, and runs only there.
 
 **Microphone (no form field: it isn't a manifest permission, so paste this into "Notes for reviewers" if the form has one)**
-Only for the tuner, and only while the user has it open, after Chrome asks for permission. The sound is analysed in the browser to show the note being played. It is never recorded, stored or sent anywhere.
+Only for the tuner, and only while the user has it open, after Chrome asks for permission. It turns off when the tuner closes or its tab is hidden. The sound is analysed in the browser to show the note being played. It is never recorded, stored or sent anywhere.
 
 **Remote code:** No, I am not using remote code.
 
