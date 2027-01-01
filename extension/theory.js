@@ -23,12 +23,15 @@ var MusickitTheory = (() => {
   var entry_exports = {};
   __export(entry_exports, {
     DEFAULT_CHOICE: () => DEFAULT_CHOICE,
-    DRUMS: () => DRUMS,
-    DRUM_LANE_IDS: () => DRUM_LANE_IDS,
-    GROOVES: () => GROOVES,
     KEY_SCALES: () => KEY_SCALES,
+    METRO_CSS: () => METRO_CSS,
+    METRO_MAX_BPM: () => METRO_MAX_BPM,
+    METRO_MIN_BPM: () => METRO_MIN_BPM,
+    Metro: () => Metro,
+    Recorder: () => Recorder,
     TUNER_INSTRUMENTS: () => TUNER_INSTRUMENTS,
     analyse: () => analyse,
+    barBeatsFor: () => barBeatsFor,
     chordBox: () => chordBox,
     chordBoxes: () => chordBoxes,
     createSmoother: () => createSmoother,
@@ -36,8 +39,12 @@ var MusickitTheory = (() => {
     explainChord: () => explainChord,
     findShift: () => findShift,
     hzToNote: () => hzToNote,
+    isSilent: () => isSilent,
     keyLabelOf: () => keyLabelOf,
     keySteps: () => keySteps,
+    lightDots: () => lightDots,
+    metroDots: () => metroDots,
+    mountMetroPanel: () => mountMetroPanel,
     noteName: () => noteName,
     notePc: () => notePc,
     numberChords: () => numberChords,
@@ -50,6 +57,7 @@ var MusickitTheory = (() => {
     songTuning: () => songTuning,
     transposeChord: () => transposeChord,
     tuningShift: () => tuningShift,
+    wavOf: () => wavOf,
     withInstrument: () => withInstrument
   });
 
@@ -114,26 +122,26 @@ var MusickitTheory = (() => {
     if (tokens[0] === "") {
       return NoInterval;
     }
-    const num = +tokens[0];
+    const num2 = +tokens[0];
     const q = tokens[1];
-    const step = (Math.abs(num) - 1) % 7;
+    const step = (Math.abs(num2) - 1) % 7;
     const t2 = TYPES[step];
     if (t2 === "M" && q === "P") {
       return NoInterval;
     }
     const type = t2 === "M" ? "majorable" : "perfectable";
-    const name = "" + num + q;
-    const dir = num < 0 ? -1 : 1;
-    const simple = num === 8 || num === -8 ? num : dir * (step + 1);
+    const name = "" + num2 + q;
+    const dir = num2 < 0 ? -1 : 1;
+    const simple = num2 === 8 || num2 === -8 ? num2 : dir * (step + 1);
     const alt = qToAlt(type, q);
-    const oct = Math.floor((Math.abs(num) - 1) / 7);
+    const oct = Math.floor((Math.abs(num2) - 1) / 7);
     const semitones = dir * (SIZES[step] + alt + 12 * oct);
     const chroma2 = (dir * (SIZES[step] + alt) % 12 + 12) % 12;
     const coord = coordinates({ step, alt, oct, dir });
     return {
       empty: false,
       name,
-      num,
+      num: num2,
       q,
       step,
       alt,
@@ -155,10 +163,10 @@ var MusickitTheory = (() => {
       return "";
     }
     const calcNum = step + 1 + 7 * oct;
-    const num = calcNum === 0 ? step + 1 : calcNum;
+    const num2 = calcNum === 0 ? step + 1 : calcNum;
     const d = dir < 0 ? "-" : "";
     const type = TYPES[step] === "M" ? "majorable" : "perfectable";
-    const name = d + num + altToQ(type, alt);
+    const name = d + num2 + altToQ(type, alt);
     return name;
   }
   function altToQ(type, alt) {
@@ -376,26 +384,26 @@ var MusickitTheory = (() => {
     if (tokens[0] === "") {
       return NoInterval2;
     }
-    const num = +tokens[0];
+    const num2 = +tokens[0];
     const q = tokens[1];
-    const step = (Math.abs(num) - 1) % 7;
+    const step = (Math.abs(num2) - 1) % 7;
     const t2 = TYPES2[step];
     if (t2 === "M" && q === "P") {
       return NoInterval2;
     }
     const type = t2 === "M" ? "majorable" : "perfectable";
-    const name = "" + num + q;
-    const dir = num < 0 ? -1 : 1;
-    const simple = num === 8 || num === -8 ? num : dir * (step + 1);
+    const name = "" + num2 + q;
+    const dir = num2 < 0 ? -1 : 1;
+    const simple = num2 === 8 || num2 === -8 ? num2 : dir * (step + 1);
     const alt = qToAlt2(type, q);
-    const oct = Math.floor((Math.abs(num) - 1) / 7);
+    const oct = Math.floor((Math.abs(num2) - 1) / 7);
     const semitones = dir * (SIZES2[step] + alt + 12 * oct);
     const chroma2 = (dir * (SIZES2[step] + alt) % 12 + 12) % 12;
     const coord = coordinates3({ step, alt, oct, dir });
     return {
       empty: false,
       name,
-      num,
+      num: num2,
       q,
       step,
       alt,
@@ -417,10 +425,10 @@ var MusickitTheory = (() => {
       return "";
     }
     const calcNum = step + 1 + 7 * oct;
-    const num = calcNum === 0 ? step + 1 : calcNum;
+    const num2 = calcNum === 0 ? step + 1 : calcNum;
     const d = dir < 0 ? "-" : "";
     const type = TYPES2[step] === "M" ? "majorable" : "perfectable";
-    const name = d + num + altToQ2(type, alt);
+    const name = d + num2 + altToQ2(type, alt);
     return name;
   }
   function altToQ2(type, alt) {
@@ -847,26 +855,26 @@ var MusickitTheory = (() => {
     if (tokens[0] === "") {
       return NoInterval3;
     }
-    const num = +tokens[0];
+    const num2 = +tokens[0];
     const q = tokens[1];
-    const step = (Math.abs(num) - 1) % 7;
+    const step = (Math.abs(num2) - 1) % 7;
     const t2 = TYPES3[step];
     if (t2 === "M" && q === "P") {
       return NoInterval3;
     }
     const type = t2 === "M" ? "majorable" : "perfectable";
-    const name = "" + num + q;
-    const dir = num < 0 ? -1 : 1;
-    const simple = num === 8 || num === -8 ? num : dir * (step + 1);
+    const name = "" + num2 + q;
+    const dir = num2 < 0 ? -1 : 1;
+    const simple = num2 === 8 || num2 === -8 ? num2 : dir * (step + 1);
     const alt = qToAlt3(type, q);
-    const oct = Math.floor((Math.abs(num) - 1) / 7);
+    const oct = Math.floor((Math.abs(num2) - 1) / 7);
     const semitones = dir * (SIZES3[step] + alt + 12 * oct);
     const chroma2 = (dir * (SIZES3[step] + alt) % 12 + 12) % 12;
     const coord = coordinates4({ step, alt, oct, dir });
     return {
       empty: false,
       name,
-      num,
+      num: num2,
       q,
       step,
       alt,
@@ -894,10 +902,10 @@ var MusickitTheory = (() => {
       return "";
     }
     const calcNum = step + 1 + 7 * oct;
-    const num = calcNum === 0 ? step + 1 : calcNum;
+    const num2 = calcNum === 0 ? step + 1 : calcNum;
     const d = dir < 0 ? "-" : "";
     const type = TYPES3[step] === "M" ? "majorable" : "perfectable";
-    const name = d + num + altToQ3(type, alt);
+    const name = d + num2 + altToQ3(type, alt);
     return name;
   }
   function altToQ3(type, alt) {
@@ -1430,9 +1438,9 @@ var MusickitTheory = (() => {
     }
     const intervals = Array.from(type.intervals);
     for (let i = 1; i < rootDegree; i++) {
-      const num = intervals[0][0];
+      const num2 = intervals[0][0];
       const quality = intervals[0][1];
-      const newNum = parseInt(num, 10) + 7;
+      const newNum = parseInt(num2, 10) + 7;
       intervals.push(`${newNum}${quality}`);
       intervals.shift();
     }
@@ -1619,26 +1627,26 @@ var MusickitTheory = (() => {
     if (tokens[0] === "") {
       return NoInterval4;
     }
-    const num = +tokens[0];
+    const num2 = +tokens[0];
     const q = tokens[1];
-    const step = (Math.abs(num) - 1) % 7;
+    const step = (Math.abs(num2) - 1) % 7;
     const t2 = TYPES4[step];
     if (t2 === "M" && q === "P") {
       return NoInterval4;
     }
     const type = t2 === "M" ? "majorable" : "perfectable";
-    const name = "" + num + q;
-    const dir = num < 0 ? -1 : 1;
-    const simple = num === 8 || num === -8 ? num : dir * (step + 1);
+    const name = "" + num2 + q;
+    const dir = num2 < 0 ? -1 : 1;
+    const simple = num2 === 8 || num2 === -8 ? num2 : dir * (step + 1);
     const alt = qToAlt4(type, q);
-    const oct = Math.floor((Math.abs(num) - 1) / 7);
+    const oct = Math.floor((Math.abs(num2) - 1) / 7);
     const semitones = dir * (SIZES4[step] + alt + 12 * oct);
     const chroma2 = (dir * (SIZES4[step] + alt) % 12 + 12) % 12;
     const coord = coordinates5({ step, alt, oct, dir });
     return {
       empty: false,
       name,
-      num,
+      num: num2,
       q,
       step,
       alt,
@@ -1660,10 +1668,10 @@ var MusickitTheory = (() => {
       return "";
     }
     const calcNum = step + 1 + 7 * oct;
-    const num = calcNum === 0 ? step + 1 : calcNum;
+    const num2 = calcNum === 0 ? step + 1 : calcNum;
     const d = dir < 0 ? "-" : "";
     const type = TYPES4[step] === "M" ? "majorable" : "perfectable";
-    const name = d + num + altToQ4(type, alt);
+    const name = d + num2 + altToQ4(type, alt);
     return name;
   }
   function altToQ4(type, alt) {
@@ -1927,26 +1935,26 @@ var MusickitTheory = (() => {
     if (tokens[0] === "") {
       return NoInterval5;
     }
-    const num = +tokens[0];
+    const num2 = +tokens[0];
     const q = tokens[1];
-    const step = (Math.abs(num) - 1) % 7;
+    const step = (Math.abs(num2) - 1) % 7;
     const t2 = TYPES5[step];
     if (t2 === "M" && q === "P") {
       return NoInterval5;
     }
     const type = t2 === "M" ? "majorable" : "perfectable";
-    const name = "" + num + q;
-    const dir = num < 0 ? -1 : 1;
-    const simple = num === 8 || num === -8 ? num : dir * (step + 1);
+    const name = "" + num2 + q;
+    const dir = num2 < 0 ? -1 : 1;
+    const simple = num2 === 8 || num2 === -8 ? num2 : dir * (step + 1);
     const alt = qToAlt5(type, q);
-    const oct = Math.floor((Math.abs(num) - 1) / 7);
+    const oct = Math.floor((Math.abs(num2) - 1) / 7);
     const semitones = dir * (SIZES5[step] + alt + 12 * oct);
     const chroma2 = (dir * (SIZES5[step] + alt) % 12 + 12) % 12;
     const coord = coordinates6({ step, alt, oct, dir });
     return {
       empty: false,
       name,
-      num,
+      num: num2,
       q,
       step,
       alt,
@@ -1974,10 +1982,10 @@ var MusickitTheory = (() => {
       return "";
     }
     const calcNum = step + 1 + 7 * oct;
-    const num = calcNum === 0 ? step + 1 : calcNum;
+    const num2 = calcNum === 0 ? step + 1 : calcNum;
     const d = dir < 0 ? "-" : "";
     const type = TYPES5[step] === "M" ? "majorable" : "perfectable";
-    const name = d + num + altToQ5(type, alt);
+    const name = d + num2 + altToQ5(type, alt);
     return name;
   }
   function altToQ5(type, alt) {
@@ -2318,26 +2326,26 @@ var MusickitTheory = (() => {
     if (tokens[0] === "") {
       return NoInterval6;
     }
-    const num = +tokens[0];
+    const num2 = +tokens[0];
     const q = tokens[1];
-    const step = (Math.abs(num) - 1) % 7;
+    const step = (Math.abs(num2) - 1) % 7;
     const t2 = TYPES6[step];
     if (t2 === "M" && q === "P") {
       return NoInterval6;
     }
     const type = t2 === "M" ? "majorable" : "perfectable";
-    const name = "" + num + q;
-    const dir = num < 0 ? -1 : 1;
-    const simple = num === 8 || num === -8 ? num : dir * (step + 1);
+    const name = "" + num2 + q;
+    const dir = num2 < 0 ? -1 : 1;
+    const simple = num2 === 8 || num2 === -8 ? num2 : dir * (step + 1);
     const alt = qToAlt6(type, q);
-    const oct = Math.floor((Math.abs(num) - 1) / 7);
+    const oct = Math.floor((Math.abs(num2) - 1) / 7);
     const semitones = dir * (SIZES6[step] + alt + 12 * oct);
     const chroma2 = (dir * (SIZES6[step] + alt) % 12 + 12) % 12;
     const coord = coordinates7({ step, alt, oct, dir });
     return {
       empty: false,
       name,
-      num,
+      num: num2,
       q,
       step,
       alt,
@@ -2365,10 +2373,10 @@ var MusickitTheory = (() => {
       return "";
     }
     const calcNum = step + 1 + 7 * oct;
-    const num = calcNum === 0 ? step + 1 : calcNum;
+    const num2 = calcNum === 0 ? step + 1 : calcNum;
     const d = dir < 0 ? "-" : "";
     const type = TYPES6[step] === "M" ? "majorable" : "perfectable";
-    const name = d + num + altToQ6(type, alt);
+    const name = d + num2 + altToQ6(type, alt);
     return name;
   }
   function altToQ6(type, alt) {
@@ -3176,6 +3184,110 @@ var MusickitTheory = (() => {
     });
   }
 
+  // src/features/instruments/click/click.ts
+  var BEAT_TONES = ["normal", "high", "bell", "silent"];
+  var CLICK_SOUNDS = ["click", "wood", "hat"];
+  var SUBDIVISIONS = [1, 2, 3, 4];
+  var MIN_BAR_BEATS = 2;
+  var MAX_BAR_BEATS = 7;
+  var MAX_PLAY_BARS = 8;
+  var MAX_REST_BARS = 4;
+  var DEFAULT_CLICK_STYLE = { beats: ["high", "normal", "normal", "normal"], subdivision: 1, sound: "click", playBars: 3, restBars: 0 };
+  var CLICK_MIN_BPM = 30;
+  var CLICK_MAX_BPM = 260;
+  var num = (v, lo, hi, fb) => typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fb;
+  var oneOf = (all6, v, fb) => all6.includes(v) ? v : fb;
+  function clampClickStyle(s2) {
+    const d = DEFAULT_CLICK_STYLE;
+    const ok = Array.isArray(s2?.beats) && s2.beats.length >= MIN_BAR_BEATS && s2.beats.length <= MAX_BAR_BEATS;
+    return {
+      beats: ok ? s2.beats.map((b) => oneOf(BEAT_TONES, b, "normal")) : [...d.beats],
+      subdivision: oneOf(SUBDIVISIONS, s2?.subdivision, d.subdivision),
+      sound: oneOf(CLICK_SOUNDS, s2?.sound, d.sound),
+      playBars: Math.round(num(s2?.playBars, 1, MAX_PLAY_BARS, d.playBars)),
+      restBars: Math.round(num(s2?.restBars, 0, MAX_REST_BARS, d.restBars))
+    };
+  }
+  var resizeBeats = (beats, n) => Array.from({ length: n }, (_, i) => beats[i] ?? "normal");
+  var nextTone = (t2) => BEAT_TONES[(BEAT_TONES.indexOf(t2) + 1) % BEAT_TONES.length];
+  function clickOffsets(subdivision, swing = 0) {
+    return Array.from({ length: subdivision }, (_, i) => i / subdivision + (subdivision !== 3 && i > 0 && i / subdivision === 0.5 ? swing / 6 : 0));
+  }
+  function restsAt(style, index7) {
+    if (!style.restBars) return false;
+    return beatOf(Math.floor(index7 / style.beats.length), style.playBars + style.restBars) >= style.playBars;
+  }
+  var toneAt = (style, index7) => restsAt(style, index7) ? "silent" : style.beats[beatOf(index7, style.beats.length)];
+  var beatOf = (index7, beatsPerBar) => (index7 % beatsPerBar + beatsPerBar) % beatsPerBar;
+  function tapTempo(taps) {
+    const recent = [];
+    for (let i = taps.length - 1; i >= 0; i--) {
+      if (recent.length && recent[0] - taps[i] > 2) break;
+      recent.unshift(taps[i]);
+      if (recent.length === 5) break;
+    }
+    if (recent.length < 2) return null;
+    const gap = (recent[recent.length - 1] - recent[0]) / (recent.length - 1);
+    return Math.round(Math.min(CLICK_MAX_BPM, Math.max(CLICK_MIN_BPM, 60 / gap)));
+  }
+  function clickAt(ctx, out, t2, accent) {
+    const osc = ctx.createOscillator();
+    const env2 = ctx.createGain();
+    osc.type = "square";
+    osc.frequency.value = accent ? 1760 : 1175;
+    env2.gain.setValueAtTime(accent ? 0.5 : 0.3, t2);
+    env2.gain.exponentialRampToValueAtTime(1e-3, t2 + 0.035);
+    osc.connect(env2).connect(out);
+    osc.start(t2);
+    osc.stop(t2 + 0.045);
+  }
+  var noises = /* @__PURE__ */ new WeakMap();
+  function noiseOf(ctx) {
+    let buf = noises.get(ctx);
+    if (!buf) {
+      buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.1), ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      noises.set(ctx, buf);
+    }
+    return buf;
+  }
+  function ping(ctx, out, t2, type, hz, peak, decay) {
+    const osc = ctx.createOscillator();
+    const env2 = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = hz;
+    env2.gain.setValueAtTime(peak, t2);
+    env2.gain.exponentialRampToValueAtTime(1e-3, t2 + decay);
+    osc.connect(env2).connect(out);
+    osc.start(t2);
+    osc.stop(t2 + decay + 0.01);
+  }
+  function toneClickAt(ctx, out, t2, tone2, sound) {
+    if (tone2 === "bell") {
+      ping(ctx, out, t2, "sine", 2093, 0.55, 0.4);
+      ping(ctx, out, t2, "sine", 5650, 0.18, 0.18);
+      return;
+    }
+    if (sound === "hat") {
+      const src = ctx.createBufferSource();
+      const hp = ctx.createBiquadFilter();
+      const env2 = ctx.createGain();
+      const decay = tone2 === "high" ? 0.09 : 0.04;
+      src.buffer = noiseOf(ctx);
+      hp.type = "highpass";
+      hp.frequency.value = tone2 === "high" ? 5e3 : 8e3;
+      env2.gain.setValueAtTime(tone2 === "high" ? 0.8 : tone2 === "normal" ? 0.5 : 0.2, t2);
+      env2.gain.exponentialRampToValueAtTime(1e-3, t2 + decay);
+      src.connect(hp).connect(env2).connect(out);
+      src.start(t2, 0, decay);
+      return;
+    }
+    if (sound === "wood") return ping(ctx, out, t2, "sine", tone2 === "high" ? 1250 : tone2 === "normal" ? 830 : 700, tone2 === "high" ? 1 : tone2 === "normal" ? 0.7 : 0.28, 0.06);
+    if (tone2 === "between") return ping(ctx, out, t2, "square", 880, 0.1, 0.025);
+    clickAt(ctx, out, t2, tone2 === "high");
+  }
+
   // src/features/instruments/sequencer/pattern.ts
   var DRUM_PRESETS = [
     { id: "rock", name: "Rock", rows: ["X...x...X...x...", "....X.......X...", "................", "x.x.x.x.x.x.x.x.", "................", "................"] },
@@ -3184,6 +3296,19 @@ var MusickitTheory = (() => {
     { id: "shuffle", name: "Eighth groove", rows: ["X..x..x...x.x...", "....X.......X...", "................", "xxxxxxxxxxxxxxxx", "................", "................"] },
     { id: "halftime", name: "Half-time", rows: ["X.........x.....", "........X.......", "................", "x.x.x.x.x.x.x.x.", "..............x.", "................"] },
     { id: "empty", name: "Empty", rows: ["................", "................", "................", "................", "................", "................"] }
+  ];
+  var REST = "............";
+  var DRUM_PRESETS_3 = [
+    { id: "waltz-3", name: "Waltz", rows: ["X...........", "....x...x...", REST, "x...x...x...", REST, REST] },
+    { id: "rock-3", name: "Rock", rows: ["X.....x.....", "........X...", REST, "x.x.x.x.x.x.", REST, REST] },
+    { id: "backbeat-3", name: "Snare on 2", rows: ["X.......x...", "....X.......", REST, "x.x.x.x.x.x.", REST, REST] },
+    { id: "empty-3", name: "Empty", rows: [REST, REST, REST, REST, REST, REST] }
+  ];
+  var BASS_PRESETS_3 = [
+    { id: "root-3", name: "Root pulse", rows: ["x.x.x.x.x.x.", REST, REST, REST, REST, REST, REST, REST] },
+    { id: "waltz-3", name: "Root on 1", rows: ["X...........", REST, REST, REST, REST, REST, REST, REST] },
+    { id: "walk-3", name: "Walk", rows: ["x...........", "....x.......", REST, "........x...", REST, REST, REST, REST] },
+    { id: "empty-3", name: "Empty", rows: [REST, REST, REST, REST, REST, REST, REST, REST] }
   ];
   var BASS_PRESETS = [
     { id: "root", name: "Root pulse", rows: ["x.x.x.x.x.x.x.x.", "................", "................", "................", "................", "................", "................", "................"] },
@@ -3236,6 +3361,7 @@ var MusickitTheory = (() => {
       { id: "tom", label: "Tom" }
     ],
     presets: DRUM_PRESETS,
+    presets3: DRUM_PRESETS_3,
     trigger(ctx, out, lane, t2, v, noise) {
       switch (lane) {
         case 0: {
@@ -3290,6 +3416,7 @@ var MusickitTheory = (() => {
     lanes: bassLanes(DEFAULT_KEY),
     lanesIn: bassLanes,
     presets: BASS_PRESETS.map((p) => ({ ...p, rows: [...p.rows].reverse() })),
+    presets3: BASS_PRESETS_3.map((p) => ({ ...p, rows: [...p.rows].reverse() })),
     trigger(ctx, out, lane, t2, v, _noise, key) {
       const semis = BASS_SEMIS[BASS_SEMIS.length - 1 - lane];
       const f = 440 * 2 ** ((bassRootMidi(key) + semis - 69) / 12);
@@ -3373,6 +3500,606 @@ var MusickitTheory = (() => {
       bass: hits([[0, 4, "R"], [6, 2, "R", 0.6], [8, 2, "5", 0.75], [10, 4, "8", 0.65]])
     }
   ];
+  var GROOVES_3 = [
+    {
+      id: "waltz",
+      name: "Waltz",
+      bpm: 110,
+      beatsPerBar: 3,
+      swing: 0,
+      drums: { kick: "X...........", snare: "....x...x...", hat: "x...x...x..." },
+      bass: hits([[0, 8, "R"], [8, 4, "5", 0.6]])
+    },
+    {
+      id: "jazz-waltz",
+      name: "Jazz waltz",
+      bpm: 140,
+      beatsPerBar: 3,
+      swing: 1,
+      // the ride on the hat with its skip before 3, a feathered kick on 1, the hat's foot on 2 on the clap lane
+      drums: { hat: "X...x.x.x...", kick: "o...........", clap: "....o......." },
+      bass: hits([[0, 4, "R"], [4, 4, "3", 0.7], [8, 4, "5", 0.7]])
+    },
+    {
+      id: "pop-3",
+      name: "Pop",
+      bpm: 96,
+      beatsPerBar: 3,
+      swing: 0,
+      drums: { kick: "x.....x.....", snare: "........X...", hat: "x.x.x.x.x.x." },
+      bass: hits([[0, 6, "R"], [6, 2, "R", 0.6], [8, 4, "5", 0.7]])
+    },
+    {
+      id: "country-waltz",
+      name: "Country waltz",
+      bpm: 100,
+      beatsPerBar: 3,
+      swing: 0,
+      drums: { kick: "X...........", snare: "....x...x.o.", hat: "x...x.x.x.x." },
+      bass: hits([[0, 4, "R"], [8, 2, "5", 0.7], [10, 2, "7", 0.6]])
+    },
+    {
+      id: "blues-3",
+      name: "Blues shuffle",
+      bpm: 90,
+      beatsPerBar: 3,
+      swing: 1,
+      drums: { kick: "x.....x.....", snare: "....X...X...", hat: "x.x.x.x.x.x." },
+      bass: hits([[0, 2, "R"], [2, 2, "R", 0.6], [4, 2, "5"], [6, 2, "5", 0.6], [8, 2, "b7"], [10, 2, "5", 0.6]])
+    }
+  ];
+  var groovesIn = (beatsPerBar) => beatsPerBar === 3 ? GROOVES_3 : GROOVES;
+
+  // src/features/instruments/jam/rig.ts
+  var bandMeterFor = (beats) => beats === 3 || beats === 6 ? 3 : beats === 2 || beats === 4 ? 4 : null;
+
+  // scripts/ug-theory/metro.ts
+  var METRO_MIN_BPM = 40;
+  var METRO_MAX_BPM = 220;
+  var LOOKAHEAD = 0.12;
+  var TICK_MS = 25;
+  var HIT = { X: 1, x: 0.6, o: 0.3 };
+  var unit = (v, fb) => typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fb;
+  function barBeatsFor(top) {
+    if (top >= MIN_BAR_BEATS && top <= MAX_BAR_BEATS) return top;
+    return { 8: 4, 9: 3, 10: 5, 12: 6 }[top] ?? 4;
+  }
+  var Metro = class {
+    constructor(prefs, save = () => {
+    }) {
+      this.prefs = prefs;
+      this.save = save;
+      this.tempo = 90;
+      this.ctx = null;
+      this.out = null;
+      this.noise = null;
+      this.timer = null;
+      /** beat 1 of the grid, and the click due next: beat `next` from it, and which of its parts */
+      this.anchor = 0;
+      this.next = 0;
+      this.part = 0;
+      /** beats scheduled and not yet heard */
+      this.lit = [];
+      this.taps = [];
+      this.clickGain = null;
+      prefs.sound = prefs.sound === "drums" ? "drums" : "click";
+      prefs.click = clampClickStyle(prefs.click);
+      prefs.clickVol = unit(prefs.clickVol, 1);
+      prefs.clickSwing = unit(prefs.clickSwing, 0);
+      prefs.drumVol = unit(prefs.drumVol, 1);
+    }
+    get style() {
+      return this.prefs.click;
+    }
+    get beats() {
+      return this.style.beats.length;
+    }
+    get playing() {
+      return this.timer !== null;
+    }
+    get bpm() {
+      return this.tempo;
+    }
+    get period() {
+      return 60 / this.tempo;
+    }
+    get barSeconds() {
+      return this.beats * this.period;
+    }
+    /** The bar the drums are written in under this many beats; null in 5 and 7, where the click plays instead. */
+    get drumMeter() {
+      return bandMeterFor(this.beats);
+    }
+    get drumming() {
+      return this.prefs.sound === "drums" && this.drumMeter !== null;
+    }
+    get three() {
+      return this.drumMeter === 3;
+    }
+    get grooves() {
+      return groovesIn(this.three ? 3 : 4);
+    }
+    get named() {
+      const id = this.three ? this.prefs.groove3 : this.prefs.groove;
+      return this.grooves.find((g) => g.id === id) ?? this.grooves[0];
+    }
+    get own() {
+      return (this.three ? this.prefs.custom3 : this.prefs.custom) ?? null;
+    }
+    /** what the drums play: the player's own pattern, else the groove */
+    get pattern() {
+      return this.own ?? { drums: this.named.drums, swing: this.named.swing };
+    }
+    get swing() {
+      return this.drumming ? unit(this.pattern.swing, 0) : this.prefs.clickSwing;
+    }
+    offsets() {
+      return clickOffsets(this.drumming ? 4 : this.style.subdivision, this.swing);
+    }
+    setBpm(bpm) {
+      const to = Math.round(Math.min(METRO_MAX_BPM, Math.max(METRO_MIN_BPM, bpm)));
+      if (!Number.isFinite(to) || to === this.tempo) return;
+      const due = this.anchor + this.next * this.period;
+      this.tempo = to;
+      this.anchor = due - this.next * this.period;
+    }
+    /** A press in time with the others sets the tempo. True once it has. */
+    tap(now = performance.now() / 1e3) {
+      this.taps = [...this.taps.filter((t2) => now - t2 < 10), now].slice(-5);
+      const bpm = tapTempo(this.taps);
+      if (bpm) this.setBpm(bpm);
+      return bpm !== null;
+    }
+    /** Changes the settings. What's playing takes them from the next beat, which starts a new bar when the bar itself changed. */
+    set(change) {
+      const beats = this.beats, drumming = this.drumming, parts = this.offsets().length;
+      Object.assign(this.prefs, change);
+      this.prefs.click = clampClickStyle(this.prefs.click);
+      this.save();
+      if (!this.playing) return;
+      const newBar = this.beats !== beats || this.drumming !== drumming;
+      if ((newBar || this.offsets().length !== parts) && this.part > 0) {
+        this.part = 0;
+        this.next++;
+      }
+      if (newBar) {
+        this.anchor += this.next * this.period;
+        this.next = 0;
+      }
+    }
+    setStyle(change) {
+      this.set({ click: { ...this.style, ...change } });
+    }
+    setBeats(n) {
+      if (n !== this.beats) this.setStyle({ beats: resizeBeats(this.style.beats, n) });
+    }
+    setGroove(id) {
+      this.set(this.three ? { groove3: id, custom3: null } : { groove: id, custom: null });
+    }
+    /** Changes the pattern that plays, which makes it the player's own. */
+    edit(change) {
+      const p = { drums: { ...this.pattern.drums }, swing: this.pattern.swing };
+      change(p);
+      this.set(this.three ? { custom3: p } : { custom: p });
+    }
+    /** A step goes from off to on, to an accent, to off. */
+    step(lane, k) {
+      this.edit((p) => {
+        const row = (p.drums[lane] ?? "").padEnd((this.drumMeter ?? 4) * 4, ".").split("");
+        row[k] = row[k] === "x" || row[k] === "o" ? "X" : row[k] === "X" ? "." : "x";
+        p.drums[lane] = row.join("");
+      });
+    }
+    /** Starts on beat 1, at context time `at` or in a moment. */
+    start(ctx, out, at = ctx.currentTime + 0.05) {
+      this.stop();
+      if (this.ctx !== ctx) {
+        this.ctx = ctx;
+        this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const d = this.noise.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      this.out = out;
+      this.anchor = at;
+      this.next = this.part = 0;
+      this.timer = setInterval(() => this.schedule(), TICK_MS);
+      this.schedule();
+    }
+    stop() {
+      if (this.timer) clearInterval(this.timer);
+      this.timer = null;
+      this.lit = [];
+    }
+    /** The first bar line at or after context time `t`. */
+    nextBar(t2) {
+      return this.anchor + Math.ceil((t2 - this.anchor) / this.barSeconds - 1e-6) * this.barSeconds;
+    }
+    /** The beat that began since the last call, as heard: its place in the bar and whether its bar is a silent one. */
+    heard() {
+      if (!this.ctx) return null;
+      const now = this.ctx.currentTime - (this.ctx.outputLatency || 0);
+      let last = null;
+      while (this.lit.length && this.lit[0].t <= now) last = this.lit.shift();
+      return last;
+    }
+    schedule() {
+      const ctx = this.ctx, out = this.out;
+      for (; ; ) {
+        const offsets = this.offsets();
+        if (this.part >= offsets.length) {
+          this.part = 0;
+          this.next++;
+        }
+        const t2 = this.anchor + (this.next + offsets[this.part]) * this.period;
+        if (t2 >= ctx.currentTime + LOOKAHEAD) return;
+        const rest = restsAt(this.style, this.next);
+        if (this.part === 0) this.lit.push({ t: t2, beat: this.next % this.beats, rest });
+        if (t2 >= ctx.currentTime - 0.05) {
+          if (this.drumming) {
+            const at = this.next % this.drumMeter * 4 + this.part;
+            const { drums } = this.pattern;
+            if (!rest) DRUM_LANE_IDS.forEach((lane, i) => {
+              const v = HIT[drums[lane]?.[at] ?? ""];
+              if (v && this.prefs.drumVol) DRUMS.trigger(ctx, out, i, t2, v * this.prefs.drumVol, this.noise, 0);
+            });
+          } else {
+            const tone2 = toneAt(this.style, this.next);
+            if (tone2 !== "silent") toneClickAt(ctx, this.clickOut(ctx, out), t2, this.part ? "between" : tone2, this.style.sound);
+          }
+        }
+        this.part++;
+      }
+    }
+    clickOut(ctx, out) {
+      if (this.clickGain?.context !== ctx) {
+        this.clickGain = ctx.createGain();
+        this.clickGain.connect(out);
+      }
+      this.clickGain.gain.value = this.prefs.clickVol;
+      return this.clickGain;
+    }
+  };
+  var FIRST = [["normal", "Off"], ["high", "High"], ["bell", "Bell"]];
+  var NOTES = { 1: "Quarter notes", 2: "Eighth notes", 3: "Triplets", 4: "Sixteenth notes" };
+  var SOUNDS = { click: "Click", wood: "Wood", hat: "Hi-hat" };
+  var TONES = { normal: "normal click", high: "high click", bell: "bell", silent: "silent" };
+  var LANES = ["Kick", "Snare", "Clap", "Hat", "Open hat", "Tom"];
+  var bars = (n) => `${n} ${n === 1 ? "bar" : "bars"}`;
+  function noteIcon(n) {
+    const gap = 9, w = 10 + (n - 1) * gap, stem = (i) => 8 + i * gap;
+    return `<svg aria-hidden="true" width="${w * 0.8}" height="19" viewBox="0 0 ${w} 24" fill="currentColor">${Array.from({ length: n }, (_, i) => `<ellipse cx="${stem(i) - 3}" cy="20" rx="3.4" ry="2.5" transform="rotate(-20 ${stem(i) - 3} 20)"/><rect x="${stem(i) - 0.9}" y="8" width="1.2" height="11.5"/>`).join("")}${n > 1 ? `<rect x="${stem(0) - 0.9}" y="7.5" width="${(n - 1) * gap + 1.2}" height="2.4"/>` : ""}${n === 4 ? `<rect x="${stem(0) - 0.9}" y="11.2" width="${(n - 1) * gap + 1.2}" height="2.4"/>` : ""}${n === 3 ? `<text x="${stem(1) - 0.3}" y="6" font-size="7.5" font-weight="600" text-anchor="middle">3</text>` : ""}</svg>`;
+  }
+  var METRO_CSS = `
+  .mset { display: grid; gap: 10px; font: 13px/1.4 system-ui, -apple-system, sans-serif; color: var(--soft); text-align: left; }
+  .mset .r { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .mset .l { flex: 0 0 76px; }
+  .mset .n { flex: 1 0 100%; margin: 0; font-size: 12px; }
+  .mset .b { display: inline-flex; align-items: center; justify-content: center; gap: 5px; box-sizing: border-box; min-width: 30px; width: auto; height: 30px; margin: 0; padding: 0 8px;
+    border: 1px solid var(--btn-line); border-radius: 8px; background: var(--btn); color: var(--ink); font: 600 12px/1 system-ui, sans-serif; cursor: pointer; }
+  .mset .b:hover { border-color: var(--soft); }
+  .mset .b[aria-pressed="true"] { border-color: var(--sky); background: color-mix(in oklab, var(--sky) 20%, var(--btn)); }
+  .mset .b:disabled { opacity: .45; cursor: default; }
+  .mset .wide { width: 100%; }
+  .mset input[type="range"] { flex: 1; min-width: 90px; margin: 0; accent-color: var(--sky); }
+  .mset input[type="range"]:disabled { opacity: .45; }
+  .mset .v { width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+  .mset .c { min-width: 42px; text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .mset select { flex: 1; min-width: 0; height: 30px; border: 1px solid var(--btn-line); border-radius: 8px; background: var(--btn); color: var(--ink); font: 600 13px/1 system-ui, sans-serif; padding: 0 6px; }
+  .mset .grid { display: grid; gap: 4px; }
+  .mset .lane { display: flex; align-items: center; gap: 2px; }
+  .mset .lane span { flex: 0 0 58px; font-size: 12px; }
+  .mset .lane button { flex: 1 1 0; min-width: 0; width: auto; height: 22px; margin: 0; padding: 0; border: 1px solid var(--btn-line); border-radius: 3px; background: var(--bg); cursor: pointer; }
+  .mset .lane button:nth-child(4n+2):not(:nth-child(2)) { margin-left: 4px; } /* a gap before each beat */
+  .mset .lane button[data-v="x"] { background: var(--sky); border-color: var(--sky); }
+  .mset .lane button[data-v="X"] { background: #fbbf24; border-color: #fbbf24; }
+  .mset button:focus-visible, .mset select:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+  .mset .tone, .mdots i { display: inline-block; flex: none; box-sizing: border-box; width: 10px; height: 10px; border-radius: 50%; background: #38bdf8; }
+  .mset .tone[data-t="high"], .mdots i[data-t="high"] { background: #fbbf24; }
+  .mset .tone[data-t="bell"], .mdots i[data-t="bell"] { background: #a78bfa; }
+  .mset .tone[data-t="silent"], .mdots i[data-t="silent"] { background: none; border: 1.5px solid var(--soft); }
+  .mdots { display: inline-flex; align-items: center; gap: 6px; }
+  .mdots i { opacity: .3; }
+  .mdots i.on { opacity: 1; transform: scale(1.3); }
+  .mdots.rest i { opacity: .15; }
+`;
+  var metroDots = (m) => m.style.beats.map((t2, i) => `<i data-t="${m.drumming ? i ? "normal" : "high" : t2}"></i>`).join("");
+  function lightDots(el, m) {
+    const now = m.heard();
+    if (!now || !el) return;
+    el.classList.toggle("rest", now.rest);
+    el.querySelectorAll("i").forEach((d, i) => d.classList.toggle("on", !now.rest && i === now.beat));
+  }
+  function mountMetroPanel(el, m, { changed, noTab } = {}) {
+    el.classList.add("mset");
+    const row = (label, html2) => `<div class="r" role="group" aria-label="${label}"><span class="l">${label}</span>${html2}</div>`;
+    const chip = (key, on, html2, title = "") => `<button type="button" class="b" data-m="${key}" aria-pressed="${on}"${title ? ` title="${title}" aria-label="${title}"` : ""}>${html2}</button>`;
+    const slider = (key, label, v, off = false) => row(label, `<input type="range" data-m="${key}" min="0" max="1" step="0.01" value="${v}" aria-label="${label}"${off ? " disabled" : ""}><span class="v">${Math.round(v * 100)}%</span>`);
+    const stepper = (key, label, value, less, more) => `<button type="button" class="b" data-m="${key}-" aria-label="${label}: fewer"${less ? "" : " disabled"}>\u2212</button><span class="c">${value}</span><button type="button" class="b" data-m="${key}+" aria-label="${label}: more"${more ? "" : " disabled"}>+</button>`;
+    function html() {
+      const s2 = m.style, p = m.prefs, drums = p.sound === "drums";
+      const steps2 = (m.drumMeter ?? 4) * 4;
+      return [
+        `<button type="button" class="b wide" data-m="tap" title="Tap a few times in time to set the tempo">Tap tempo</button>`,
+        row("Play", chip("play:click", !drums, "Click") + chip("play:drums", drums, "Drums")),
+        row("Beats", Array.from({ length: MAX_BAR_BEATS - MIN_BAR_BEATS + 1 }, (_, i) => i + MIN_BAR_BEATS).map((n) => chip(`beats:${n}`, m.beats === n, String(n), `${n} beats in a bar`)).join("") + (drums && !m.drumming ? `<p class="n">Drums don't play in 5 or 7 beats, so you hear the click.</p>` : "")),
+        ...m.drumming ? [
+          row("Groove", `<select data-m="groove" aria-label="Groove">${m.grooves.map((g) => `<option value="${g.id}"${!m.own && g.id === m.named.id ? " selected" : ""}>${g.name}</option>`).join("")}${m.own ? `<option value="" selected disabled>Custom</option>` : ""}</select>`),
+          slider("drumVol", "Volume", p.drumVol),
+          slider("swing", "Swing", m.swing),
+          `<div class="grid" role="group" aria-label="Drum pattern: press a step for on, again for an accent">${DRUM_LANE_IDS.map((lane, i) => `<div class="lane"><span>${LANES[i]}</span>${Array.from({ length: steps2 }, (_, k) => {
+            const c = m.pattern.drums[lane]?.[k] ?? ".";
+            const v = c === "X" ? "X" : HIT[c] ? "x" : "";
+            return `<button type="button" data-m="step:${lane}:${k}" data-v="${v}" aria-label="${LANES[i]}, step ${k + 1}${v === "X" ? ", accent" : ""}" aria-pressed="${!!v}"></button>`;
+          }).join("")}</div>`).join("")}</div>`,
+          `<div class="r"><button type="button" class="b" data-m="clear">Clear pattern</button></div>`
+        ] : [
+          row("First beat", FIRST.map(([t2, label]) => chip(`first:${t2}`, s2.beats[0] === t2, label)).join("")),
+          row("Notes", SUBDIVISIONS.map((n) => chip(`notes:${n}`, s2.subdivision === n, noteIcon(n), NOTES[n])).join("")),
+          row("Each beat", s2.beats.map((t2, i) => `<button type="button" class="b" data-m="beat:${i}" title="Beat ${i + 1}: ${TONES[t2]}. Press to change it." aria-label="Beat ${i + 1}: ${TONES[t2]}"><i class="tone" data-t="${t2}"></i>${i + 1}</button>`).join("") + `<p class="n">Press a beat to make it high, a bell, silent or normal.</p>`),
+          row("Sound", CLICK_SOUNDS.map((x) => chip(`sound:${x}`, s2.sound === x, SOUNDS[x])).join("")),
+          slider("clickVol", "Volume", p.clickVol),
+          slider("swing", "Swing", m.swing, s2.subdivision % 2 === 1)
+          // only eighths and sixteenths have an off-beat eighth to move
+        ],
+        row("Silent bars", stepper("rest", "Silent bars", s2.restBars ? bars(s2.restBars) : "Off", s2.restBars > 0, s2.restBars < MAX_REST_BARS) + (s2.restBars ? `<span>after</span>${stepper("heard", "Bars you hear", bars(s2.playBars), s2.playBars > 1, s2.playBars < MAX_PLAY_BARS)}` : "") + `<p class="n">It goes silent and you keep the beat.</p>`)
+      ].join("");
+    }
+    function draw() {
+      const root = el.getRootNode();
+      const had = root.activeElement && el.contains(root.activeElement) ? root.activeElement.dataset.m : void 0;
+      el.innerHTML = html();
+      if (noTab) for (const x of el.querySelectorAll("button, input, select")) x.tabIndex = -1;
+      if (had) el.querySelector(`[data-m="${had}"]`)?.focus({ preventScroll: true });
+    }
+    const redraw = () => {
+      draw();
+      changed?.();
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-m]");
+      if (!b || b.disabled) return;
+      const [key, a, k] = b.dataset.m.split(":");
+      const s2 = m.style;
+      if (key === "tap") {
+        if (m.tap()) changed?.();
+        return;
+      }
+      if (key === "play") m.set({ sound: a });
+      else if (key === "beats") m.setBeats(Number(a));
+      else if (key === "first") m.setStyle({ beats: [a, ...s2.beats.slice(1)] });
+      else if (key === "beat") m.setStyle({ beats: s2.beats.map((t2, i) => i === Number(a) ? nextTone(t2) : t2) });
+      else if (key === "notes") m.setStyle({ subdivision: Number(a) });
+      else if (key === "sound") m.setStyle({ sound: a });
+      else if (key === "step") m.step(a, Number(k));
+      else if (key === "clear") m.edit((p) => {
+        p.drums = {};
+      });
+      else if (key === "rest-" || key === "rest+") m.setStyle({ restBars: s2.restBars + (key === "rest+" ? 1 : -1) });
+      else if (key === "heard-" || key === "heard+") m.setStyle({ playBars: s2.playBars + (key === "heard+" ? 1 : -1) });
+      redraw();
+    });
+    el.addEventListener("input", (e) => {
+      const i = e.target;
+      if (i.type !== "range") return;
+      const v = Number(i.value);
+      if (i.dataset.m === "drumVol") m.set({ drumVol: v });
+      else if (i.dataset.m === "clickVol") m.set({ clickVol: v });
+      else if (m.drumming) m.edit((p) => {
+        p.swing = v;
+      });
+      else m.set({ clickSwing: v });
+      i.nextElementSibling.textContent = `${Math.round(v * 100)}%`;
+    });
+    el.addEventListener("change", (e) => {
+      const i = e.target;
+      if (i.dataset.m === "groove") m.setGroove(i.value);
+      redraw();
+    });
+    draw();
+    return draw;
+  }
+
+  // scripts/ug-theory/recorder.ts
+  var MAX_TAKE_SECONDS = 300;
+  var SILENCE = 1e-3;
+  function mixGain(chunks) {
+    const heard = /* @__PURE__ */ new Set();
+    for (const { peaks } of chunks) peaks?.forEach((p, i) => {
+      if (p >= SILENCE) heard.add(i);
+    });
+    return 1 / Math.max(1, heard.size);
+  }
+  var micAudio = (deviceId) => ({
+    echoCancellation: false,
+    noiseSuppression: false,
+    autoGainControl: false,
+    channelCount: { ideal: 32 },
+    ...deviceId ? { deviceId: { exact: deviceId } } : {}
+  });
+  function cut(chunks, from, to) {
+    const out = new Float32Array(Math.max(0, to - from));
+    for (const { frame, data } of chunks) {
+      const a = Math.max(from, frame), b = Math.min(to, frame + data.length);
+      if (b > a) out.set(data.subarray(a - frame, b - frame), a - from);
+    }
+    return out;
+  }
+  var barsPlayed = (seconds, bar) => Math.max(1, Math.round(seconds / bar));
+  var isSilent = (samples) => samples.every((v) => Math.abs(v) < SILENCE);
+  function wavOf(samples, rate) {
+    const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf);
+    const text = (at, s2) => [...s2].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+    text(0, "RIFF");
+    v.setUint32(4, 36 + samples.length * 2, true);
+    text(8, "WAVEfmt ");
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true);
+    v.setUint32(28, rate * 2, true);
+    v.setUint16(32, 2, true);
+    v.setUint16(34, 16, true);
+    text(36, "data");
+    v.setUint32(40, samples.length * 2, true);
+    samples.forEach((s2, i) => v.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, s2)) * 32767), true));
+    return buf;
+  }
+  var WORKLET = `registerProcessor("attunr-recorder", class extends AudioWorkletProcessor {
+  constructor() { super(); this.data = new Float32Array(1024); this.n = 0; this.at = 0; this.peaks = []; }
+  process([chans]) {
+    const len = chans.length ? chans[0].length : 128;
+    if (!this.n) this.at = currentFrame;
+    chans.forEach((c, i) => {
+      let p = this.peaks[i] || 0;
+      for (let k = 0; k < len; k++) { this.data[this.n + k] += c[k]; p = Math.max(p, Math.abs(c[k])); }
+      this.peaks[i] = p;
+    });
+    this.n += len;
+    if (this.n >= 1024) { this.port.postMessage({ frame: this.at, data: this.data, peaks: this.peaks }, [this.data.buffer]); this.data = new Float32Array(1024); this.n = 0; this.peaks = []; }
+    return true;
+  }
+});`;
+  var ready = /* @__PURE__ */ new WeakMap();
+  function addWorklet(ctx) {
+    let p = ready.get(ctx);
+    if (!p) {
+      const url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
+      p = ctx.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
+      p.catch(() => ready.delete(ctx));
+      ready.set(ctx, p);
+    }
+    return p;
+  }
+  var Recorder = class {
+    /** `grid` gives the metronome's bars while it plays. `changed` runs when the phase may have changed, `took` with each new take. */
+    constructor(grid, changed, took) {
+      this.grid = grid;
+      this.changed = changed;
+      this.took = took;
+      this.attempt = 0;
+      this.live = null;
+      this.opening = false;
+      this.chunks = [];
+      this.made = 0;
+    }
+    get phase() {
+      const l = this.live;
+      if (!l) return this.opening ? "opening" : "idle";
+      if (l.to !== Infinity) return "ending";
+      return l.ctx.currentTime < l.from ? "waiting" : "recording";
+    }
+    /** how long it has recorded */
+    get seconds() {
+      return this.live ? Math.max(0, Math.min(this.live.ctx.currentTime, this.live.to) - this.live.from) : 0;
+    }
+    /** Opens the microphone and records, from the next bar line while the metronome plays. Throws what getUserMedia throws. */
+    async start(ctx, deviceId) {
+      if (this.live || this.opening) return;
+      const n = ++this.attempt;
+      this.opening = true;
+      this.changed();
+      let stream = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: micAudio(deviceId) });
+        await addWorklet(ctx);
+        if (n !== this.attempt) return stream.getTracks().forEach((t2) => t2.stop());
+        const source = ctx.createMediaStreamSource(stream);
+        const node = new AudioWorkletNode(ctx, "attunr-recorder");
+        const mute = ctx.createGain();
+        mute.gain.value = 0;
+        source.connect(node).connect(mute).connect(ctx.destination);
+        const track = stream.getAudioTracks()[0];
+        const grid = this.grid();
+        const soon = ctx.currentTime + 0.05;
+        const from = grid ? grid.line + Math.ceil((soon + 60 / grid.bpm - grid.line) / grid.bar) * grid.bar : soon;
+        const late = (ctx.outputLatency || 0) + (track.getSettings().latency || 0);
+        this.chunks = [];
+        this.live = { ctx, stream, nodes: [source, node, mute], from, to: Infinity, late, grid, bars: null };
+        node.port.onmessage = (e) => this.hear(e.data);
+        track.onended = () => this.finish();
+        setTimeout(() => this.changed(), Math.max(0, from - ctx.currentTime) * 1e3 + 20);
+      } catch (err) {
+        stream?.getTracks().forEach((t2) => t2.stop());
+        if (n === this.attempt) throw err;
+      } finally {
+        if (n === this.attempt) {
+          this.opening = false;
+          this.changed();
+        }
+      }
+    }
+    /** Ends the take: at once, or over the metronome at the nearest bar line. Before the take began, calls it off. */
+    stop() {
+      const l = this.live;
+      if (!l) {
+        if (this.opening) {
+          this.attempt++;
+          this.opening = false;
+          this.changed();
+        }
+        return;
+      }
+      if (l.to !== Infinity) return;
+      const now = l.ctx.currentTime;
+      if (now <= l.from) return this.close();
+      const bar = this.barNow();
+      if (bar) {
+        l.bars = barsPlayed(now - l.from, bar);
+        l.to = l.from + l.bars * bar;
+      } else l.to = now;
+      this.changed();
+    }
+    /** A bar's length. Null without the metronome, or once it stopped or changed: then the take is as long as it was played. */
+    barNow() {
+      const was = this.live?.grid, g = was && this.grid();
+      return g && g.bpm === was.bpm && g.beats === was.beats ? g.bar : null;
+    }
+    hear(c) {
+      const l = this.live;
+      if (!l) return;
+      const rate = l.ctx.sampleRate, end = (c.frame + c.data.length) / rate - l.late;
+      if (end < l.from) return;
+      this.chunks.push(c);
+      if (l.to === Infinity && end - l.from >= MAX_TAKE_SECONDS) {
+        const bar = this.barNow();
+        l.bars = bar && Math.floor(MAX_TAKE_SECONDS / bar);
+        l.to = l.from + (bar ? l.bars * bar : MAX_TAKE_SECONDS);
+      }
+      if (end >= l.to) this.finish();
+    }
+    /** Makes the take from what was heard and turns the microphone off. */
+    finish() {
+      const l = this.live;
+      if (!l) return;
+      const rate = l.ctx.sampleRate, last = this.chunks.at(-1);
+      const from = Math.round((l.from + l.late) * rate);
+      const whole = l.to !== Infinity ? from + Math.round((l.to - l.from) * rate) : Infinity;
+      const heard = last ? last.frame + last.data.length : from;
+      const full = heard >= whole;
+      const samples = cut(this.chunks, from, full ? whole : heard);
+      const gain = mixGain(this.chunks);
+      if (gain < 1) samples.forEach((v, i) => {
+        samples[i] = v * gain;
+      });
+      const bars2 = full ? l.bars : null;
+      this.close();
+      if (!samples.length) return;
+      this.took({ id: ++this.made, samples, rate, seconds: samples.length / rate, end: l.from + samples.length / rate, bars: bars2, bpm: bars2 ? l.grid.bpm : null, beats: bars2 ? l.grid.beats : null });
+    }
+    close() {
+      const l = this.live;
+      this.live = null;
+      this.chunks = [];
+      if (l) {
+        l.stream.getTracks().forEach((t2) => {
+          t2.onended = null;
+          t2.stop();
+        });
+        l.nodes.forEach((n) => n.disconnect());
+      }
+      this.changed();
+    }
+  };
 
   // scripts/ug-theory/entry.ts
   var SITE = "https://attunr.app";
@@ -3498,10 +4225,18 @@ var MusickitTheory = (() => {
     if (gain < Math.max(2, Math.ceil(chords2.length / 5))) return null;
     return keyScore(best, chords2) > keyScore(given, chords2) ? best : null;
   }
+  function withFlat7(k, chords2) {
+    if (k.minor || k.mode) return k;
+    const mixolydian = { ...k, mode: "mixolydian" };
+    const flat7 = chords2.some((c) => core(c).includes(mod12(k.pc + 10)) && inScale(mixolydian, [c]));
+    return flat7 && inScale(mixolydian, chords2) >= inScale(k, chords2) ? mixolydian : k;
+  }
   function rankKeys(chords2) {
     const all6 = [];
     for (let pc = 0; pc < 12; pc++) for (const minor of [false, true]) all6.push({ k: { pc, minor }, s: keyScore({ pc, minor }, chords2) });
-    return all6.sort((a, b) => b.s - a.s).map((x) => x.k);
+    const [best, ...rest] = all6.sort((a, b) => b.s - a.s).map((x) => x.k);
+    const home = withFlat7(best, chords2);
+    return [home, ...home.mode ? [best] : [], ...rest.map((k) => withFlat7(k, chords2))];
   }
   function guessKey(chords2) {
     return chords2.length ? rankKeys(chords2)[0] : null;
@@ -3515,8 +4250,8 @@ var MusickitTheory = (() => {
   }
   function chordInKey(c, k, ctx) {
     const own = ownDegree(mod12(c.root - k.pc), ctx);
-    const num = own ? own.replace(/\d/, (d) => ["I", "II", "III", "IV", "V", "VI", "VII"][Number(d) - 1]) : NUMERALS[mod12(c.root - k.pc)];
-    const roman = (c.minor || c.dim ? num.toLowerCase() : num) + (c.dim ? "\xB0" : "") + c.suffix;
+    const num2 = own ? own.replace(/\d/, (d) => ["I", "II", "III", "IV", "V", "VI", "VII"][Number(d) - 1]) : NUMERALS[mod12(c.root - k.pc)];
+    const roman = (c.minor || c.dim ? num2.toLowerCase() : num2) + (c.dim ? "\xB0" : "") + c.suffix;
     const scale = new Set(ctx.steps.map((s2) => mod12(k.pc + s2)));
     const major = makeKeyContext(k.pc, 0, 0);
     const notes = c.names.map((name, i) => {

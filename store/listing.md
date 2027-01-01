@@ -37,23 +37,25 @@ See the theory behind the songs you play, and read them clearly. On any Ultimate
 • Autoscroll at the speed you set. Space starts and stops it, and + and − change the speed
 • Transpose, and Transpose to no capo
 • Point at a chord to see its shape, its notes and its place in the key. Click it to hear it, and flick through its other shapes
-• A metronome, or a drum groove (Pop, Rock, Ballad, Swing, Blues shuffle, Bossa nova, Funk, Reggae). Change the swing, the volume and the steps to make your own
+• A metronome with tap tempo, 2 to 7 beats in a bar, a tone for each beat, eighths, triplets and sixteenths, swing, and silent bars to test your timing
+• Drum grooves in 4/4 and 3/4 (Pop, Rock, Ballad, Swing, Blues shuffle, Bossa nova, Funk, Reggae, Waltz and more). Change the swing, the volume and the steps to make your own
+• Record yourself from any microphone or audio interface. Press Stop and the take loops straight away. With the metronome on it is whole bars, so it stays in time. Download the takes you like
 • Change the tempo with + and −, or double-click it to type one
-• A tuner, in Reader view and from the toolbar button
+• A tuner and a metronome from the toolbar button too, on any page
 • The song's tuning, string by string, and a tuner that opens set to it
 
 **Your songs**
 • Notes on any line or on the whole song, synced to your other computers through Chrome
 • Search your liked songs from Ultimate Guitar: press L, type a few letters, press Enter
 • Sort them by last liked, last opened or A–Z
-• Open your Ultimate Guitar playlists, or make your own in attunr: one button adds the open song to a playlist or a new one
+• Open your Ultimate Guitar playlists, and add the open song to them, to a new one or to your liked songs, from the Liked songs box
 • Search songs: type a song or an artist and Ultimate Guitar's search opens in a new tab
 
 **Note names**
 On official and Pro tabs, the names of the notes show as the player plays them.
 
 **Privacy**
-No account, no tracking, no analytics. Your notes and settings stay in your browser. The tuner listens only while it's open and its tab is showing, and the sound never leaves your computer. The source code is open on GitHub.
+No account, no tracking, no analytics. Your notes and settings stay in your browser. The tuner listens only while it's open and its tab is showing. The recorder listens only while you record. The sound never leaves your computer. The source code is open on GitHub.
 
 The key and the chord numbers are worked out from each tab, so they can sometimes be wrong.
 Not affiliated with Ultimate Guitar. "Ultimate Guitar" is a trademark of its owner.
@@ -61,22 +63,22 @@ Not affiliated with Ultimate Guitar. "Ultimate Guitar" is a trademark of its own
 ## Privacy tab
 
 **Single purpose**
-Helps guitarists play songs from Ultimate Guitar chords pages: it shows the music theory of the song (key, chord numbers, fitting scales) and gives a high-contrast reader view of the tab with autoscroll, a metronome, a tuner and personal notes.
+Helps guitarists play songs from Ultimate Guitar chords pages: it shows the music theory of the song (key, chord numbers, fitting scales) and gives a high-contrast reader view of the tab with autoscroll, a metronome, a tuner, a recorder for practice takes and personal notes.
 
 **Why `storage` is needed**
-Saves the user's notes for each song in Chrome sync storage, so they persist and follow the user to their other computers. Saves the playlists the user makes in the extension, the time each song was last opened and the tuner's Autostart choice in Chrome local storage, on this computer only. Nothing is sent to any server.
+Saves the user's notes for each song in Chrome sync storage, so they persist and follow the user to their other computers. Saves the time each song was last opened and the tuner's Autostart choice in Chrome local storage, on this computer only. Nothing is sent to any server.
 
 **Why the host permission `https://www.ultimate-guitar.com/user/mytabs` is needed**
 When the user opens Liked songs in Reader view, the extension loads the user's own saved tabs page on Ultimate Guitar, with their existing login, so it can list their liked songs. The list is read in the browser and only shown to the user. It is never stored remotely or sent anywhere.
 
 **Why the host permission `https://www.ultimate-guitar.com/user/playlist*` is needed**
-When the user opens the Playlists tab in that menu, the extension loads the user's own playlists page on Ultimate Guitar, with their existing login, to list their playlists, and loads a playlist's page when the user opens it, to list its songs. It only reads these pages and changes nothing in the user's account. The lists are only shown to the user and are never sent anywhere.
+When the user opens the Playlists tab in that menu, the extension loads the user's own playlists page on Ultimate Guitar, with their existing login, to list their playlists, and loads a playlist's page when the user opens it, to list its songs. It only reads these pages. When the user presses Add this song and picks a playlist, the extension uses the Save menu on the open Ultimate Guitar page for them, which adds the song to that playlist, takes it out, or makes a new playlist with it. The lists are only shown to the user and are never sent anywhere.
 
 **Why content scripts run on `https://tabs.ultimate-guitar.com/tab/*`**
 The extension adds the theory panel and reader view to Ultimate Guitar tab pages, and runs only there.
 
 **Microphone (no form field: it isn't a manifest permission, so paste this into "Notes for reviewers" if the form has one)**
-Only for the tuner, and only while the user has it open, after Chrome asks for permission. It turns off when the tuner closes or its tab is hidden. The sound is analysed in the browser to show the note being played. It is never recorded, stored or sent anywhere.
+For the tuner and the recorder, after Chrome asks for permission. The tuner uses it only while the user has it open, and turns it off when it closes or its tab is hidden. Its sound is analysed in the browser to show the note being played, and is never recorded. The recorder uses it only from the user's press on Record to the end of the take. Takes stay in the page's memory until the page closes, and are saved only when the user presses Download. No sound is sent anywhere.
 
 **Remote code:** No, I am not using remote code.
 
