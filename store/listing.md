@@ -37,7 +37,7 @@ See the theory behind the songs you play, and read them clearly. On any Ultimate
 • Autoscroll at the speed you set. Space starts and stops it, and + and − change the speed
 • Transpose, and Transpose to no capo
 • Point at a chord to see its shape, its notes and its place in the key. Click it to hear it, and flick through its other shapes
-• A metronome with tap tempo, 2 to 7 beats in a bar, a tone for each beat, eighths, triplets and sixteenths, swing, and silent bars to test your timing
+• A metronome with tap tempo, 2 to 7 beats in a bar, a tone for each beat, eighths, triplets and sixteenths, swing, a count-in, and silent bars to test your timing
 • Drum grooves in 4/4 and 3/4 (Pop, Rock, Ballad, Swing, Blues shuffle, Bossa nova, Funk, Reggae, Waltz and more). Change the swing, the volume and the steps to make your own
 • Record yourself from any microphone or audio interface. Press Stop and the take loops straight away. With the metronome on it is whole bars, so it stays in time. Download the takes you like
 • Change the tempo with + and −, or double-click it to type one

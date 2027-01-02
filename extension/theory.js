@@ -3574,7 +3574,7 @@ var MusickitTheory = (() => {
       this.out = null;
       this.noise = null;
       this.timer = null;
-      /** beat 1 of the grid, and the click due next: beat `next` from it, and which of its parts */
+      /** beat 1 of the grid, and the click due next: beat `next` from it (below 0 in the count-in), and which of its parts */
       this.anchor = 0;
       this.next = 0;
       this.part = 0;
@@ -3587,6 +3587,7 @@ var MusickitTheory = (() => {
       prefs.clickVol = unit(prefs.clickVol, 1);
       prefs.clickSwing = unit(prefs.clickSwing, 0);
       prefs.drumVol = unit(prefs.drumVol, 1);
+      prefs.countIn = prefs.countIn === true;
     }
     get style() {
       return this.prefs.click;
@@ -3633,8 +3634,12 @@ var MusickitTheory = (() => {
     get swing() {
       return this.drumming ? unit(this.pattern.swing, 0) : this.prefs.clickSwing;
     }
+    /** The count-in is one click a beat, whatever plays after it. */
+    get counting() {
+      return this.next < 0;
+    }
     offsets() {
-      return clickOffsets(this.drumming ? 4 : this.style.subdivision, this.swing);
+      return this.counting ? [0] : clickOffsets(this.drumming ? 4 : this.style.subdivision, this.swing);
     }
     setBpm(bpm) {
       const to = Math.round(Math.min(METRO_MAX_BPM, Math.max(METRO_MIN_BPM, bpm)));
@@ -3663,9 +3668,16 @@ var MusickitTheory = (() => {
         this.next++;
       }
       if (newBar) {
-        this.anchor += this.next * this.period;
-        this.next = 0;
+        const due = this.anchor + this.next * this.period;
+        if (this.counting && this.beats === beats) return;
+        this.countFrom(due, this.counting);
       }
+    }
+    /** Puts beat 1 at context time `at`, or after a count-in that begins there. */
+    countFrom(at, countIn) {
+      const beats = countIn && this.prefs.countIn ? this.beats : 0;
+      this.anchor = at + beats * this.period;
+      this.next = 0 - beats;
     }
     setStyle(change) {
       this.set({ click: { ...this.style, ...change } });
@@ -3690,7 +3702,7 @@ var MusickitTheory = (() => {
         p.drums[lane] = row.join("");
       });
     }
-    /** Starts on beat 1, at context time `at` or in a moment. */
+    /** Starts at context time `at` or in a moment: on beat 1, or with the count-in when it's on. */
     start(ctx, out, at = ctx.currentTime + 0.05) {
       this.stop();
       if (this.ctx !== ctx) {
@@ -3700,8 +3712,8 @@ var MusickitTheory = (() => {
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       }
       this.out = out;
-      this.anchor = at;
-      this.next = this.part = 0;
+      this.part = 0;
+      this.countFrom(at, true);
       this.timer = setInterval(() => this.schedule(), TICK_MS);
       this.schedule();
     }
@@ -3710,11 +3722,11 @@ var MusickitTheory = (() => {
       this.timer = null;
       this.lit = [];
     }
-    /** The first bar line at or after context time `t`. */
+    /** The first bar line at or after context time `t`. In the count-in, that's where the first bar starts. */
     nextBar(t2) {
-      return this.anchor + Math.ceil((t2 - this.anchor) / this.barSeconds - 1e-6) * this.barSeconds;
+      return this.anchor + Math.max(this.counting ? 0 : -Infinity, Math.ceil((t2 - this.anchor) / this.barSeconds - 1e-6)) * this.barSeconds;
     }
-    /** The beat that began since the last call, as heard: its place in the bar and whether its bar is a silent one. */
+    /** The beat that began since the last call, as heard: its place in the bar, whether its bar is a silent one, and whether it's in the count-in. */
     heard() {
       if (!this.ctx) return null;
       const now = this.ctx.currentTime - (this.ctx.outputLatency || 0);
@@ -3732,10 +3744,13 @@ var MusickitTheory = (() => {
         }
         const t2 = this.anchor + (this.next + offsets[this.part]) * this.period;
         if (t2 >= ctx.currentTime + LOOKAHEAD) return;
-        const rest = restsAt(this.style, this.next);
-        if (this.part === 0) this.lit.push({ t: t2, beat: this.next % this.beats, rest });
+        const count = this.counting, beat = (this.next % this.beats + this.beats) % this.beats;
+        const rest = !count && restsAt(this.style, this.next);
+        if (this.part === 0) this.lit.push({ t: t2, beat, rest, count });
         if (t2 >= ctx.currentTime - 0.05) {
-          if (this.drumming) {
+          if (count) {
+            toneClickAt(ctx, this.clickOut(ctx, out), t2, beat ? "normal" : "high", !this.drumming && this.style.sound === "wood" ? "click" : "wood");
+          } else if (this.drumming) {
             const at = this.next % this.drumMeter * 4 + this.part;
             const { drums } = this.pattern;
             if (!rest) DRUM_LANE_IDS.forEach((lane, i) => {
@@ -3755,7 +3770,7 @@ var MusickitTheory = (() => {
         this.clickGain = ctx.createGain();
         this.clickGain.connect(out);
       }
-      this.clickGain.gain.value = this.prefs.clickVol;
+      this.clickGain.gain.value = this.drumming ? this.prefs.drumVol : this.prefs.clickVol;
       return this.clickGain;
     }
   };
@@ -3770,7 +3785,9 @@ var MusickitTheory = (() => {
     return `<svg aria-hidden="true" width="${w * 0.8}" height="19" viewBox="0 0 ${w} 24" fill="currentColor">${Array.from({ length: n }, (_, i) => `<ellipse cx="${stem(i) - 3}" cy="20" rx="3.4" ry="2.5" transform="rotate(-20 ${stem(i) - 3} 20)"/><rect x="${stem(i) - 0.9}" y="8" width="1.2" height="11.5"/>`).join("")}${n > 1 ? `<rect x="${stem(0) - 0.9}" y="7.5" width="${(n - 1) * gap + 1.2}" height="2.4"/>` : ""}${n === 4 ? `<rect x="${stem(0) - 0.9}" y="11.2" width="${(n - 1) * gap + 1.2}" height="2.4"/>` : ""}${n === 3 ? `<text x="${stem(1) - 0.3}" y="6" font-size="7.5" font-weight="600" text-anchor="middle">3</text>` : ""}</svg>`;
   }
   var METRO_CSS = `
-  .mset { display: grid; gap: 10px; font: 13px/1.4 system-ui, -apple-system, sans-serif; color: var(--soft); text-align: left; }
+  .mset, .mset .half { display: grid; gap: 10px; align-content: start; }
+  .mset.two { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; } /* half the height, where one column would scroll */
+  .mset { font: 13px/1.4 system-ui, -apple-system, sans-serif; color: var(--soft); text-align: left; }
   .mset .r { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
   .mset .l { flex: 0 0 76px; }
   .mset .n { flex: 1 0 100%; margin: 0; font-size: 12px; }
@@ -3779,7 +3796,15 @@ var MusickitTheory = (() => {
   .mset .b:hover { border-color: var(--soft); }
   .mset .b[aria-pressed="true"] { border-color: var(--sky); background: color-mix(in oklab, var(--sky) 20%, var(--btn)); }
   .mset .b:disabled { opacity: .45; cursor: default; }
-  .mset .wide { width: 100%; }
+  .mset .fill { flex: 1; }
+  .mset.two .both { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .mset .t { flex: 1; color: var(--ink); font-weight: 600; }
+  .mset .both { display: grid; gap: 10px 24px; align-items: start; padding-top: 10px; border-top: 1px solid var(--line); }
+  /* Metronome or Drums: what plays, and whose settings are below */
+  .mset .seg { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--btn-line); border-radius: 10px; background: var(--bg); }
+  .mset .seg .b { height: 32px; border-color: transparent; border-radius: 7px; background: none; color: var(--soft); font-size: 13px; }
+  .mset .seg .b:hover { color: var(--ink); }
+  .mset .seg .b[aria-pressed="true"] { border-color: var(--sky); background: color-mix(in oklab, var(--sky) 20%, var(--btn)); color: var(--ink); }
   .mset input[type="range"] { flex: 1; min-width: 90px; margin: 0; accent-color: var(--sky); }
   .mset input[type="range"]:disabled { opacity: .45; }
   .mset .v { width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -3801,12 +3826,16 @@ var MusickitTheory = (() => {
   .mdots i { opacity: .3; }
   .mdots i.on { opacity: 1; transform: scale(1.3); }
   .mdots.rest i { opacity: .15; }
+  .mdots.count i.on { background: none; border: 2px solid var(--ink); }
+  .mset .chk { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; cursor: pointer; }
+  .mset .chk input { margin: 0; accent-color: var(--sky); }
 `;
   var metroDots = (m) => m.style.beats.map((t2, i) => `<i data-t="${m.drumming ? i ? "normal" : "high" : t2}"></i>`).join("");
   function lightDots(el, m) {
     const now = m.heard();
     if (!now || !el) return;
     el.classList.toggle("rest", now.rest);
+    el.classList.toggle("count", now.count);
     el.querySelectorAll("i").forEach((d, i) => d.classList.toggle("on", !now.rest && i === now.beat));
   }
   function mountMetroPanel(el, m, { changed, noTab } = {}) {
@@ -3818,30 +3847,37 @@ var MusickitTheory = (() => {
     function html() {
       const s2 = m.style, p = m.prefs, drums = p.sound === "drums";
       const steps2 = (m.drumMeter ?? 4) * 4;
+      const nextHalf = `</div><div class="half">`;
       return [
-        `<button type="button" class="b wide" data-m="tap" title="Tap a few times in time to set the tempo">Tap tempo</button>`,
-        row("Play", chip("play:click", !drums, "Click") + chip("play:drums", drums, "Drums")),
+        `<div class="seg" role="group" aria-label="Play">${chip("play:click", !drums, "Metronome")}${chip("play:drums", drums, "Drums")}</div>`,
+        `<div class="half">`,
+        row("Tempo", `<button type="button" class="b fill" data-m="tap" title="Tap a few times in time to set the tempo">Tap tempo</button>`),
         row("Beats", Array.from({ length: MAX_BAR_BEATS - MIN_BAR_BEATS + 1 }, (_, i) => i + MIN_BAR_BEATS).map((n) => chip(`beats:${n}`, m.beats === n, String(n), `${n} beats in a bar`)).join("") + (drums && !m.drumming ? `<p class="n">Drums don't play in 5 or 7 beats, so you hear the click.</p>` : "")),
         ...m.drumming ? [
           row("Groove", `<select data-m="groove" aria-label="Groove">${m.grooves.map((g) => `<option value="${g.id}"${!m.own && g.id === m.named.id ? " selected" : ""}>${g.name}</option>`).join("")}${m.own ? `<option value="" selected disabled>Custom</option>` : ""}</select>`),
           slider("drumVol", "Volume", p.drumVol),
           slider("swing", "Swing", m.swing),
+          nextHalf,
+          `<div class="r"><span class="t">Pattern</span><button type="button" class="b" data-m="clear" aria-label="Clear pattern">Clear</button></div>`,
           `<div class="grid" role="group" aria-label="Drum pattern: press a step for on, again for an accent">${DRUM_LANE_IDS.map((lane, i) => `<div class="lane"><span>${LANES[i]}</span>${Array.from({ length: steps2 }, (_, k) => {
             const c = m.pattern.drums[lane]?.[k] ?? ".";
             const v = c === "X" ? "X" : HIT[c] ? "x" : "";
             return `<button type="button" data-m="step:${lane}:${k}" data-v="${v}" aria-label="${LANES[i]}, step ${k + 1}${v === "X" ? ", accent" : ""}" aria-pressed="${!!v}"></button>`;
-          }).join("")}</div>`).join("")}</div>`,
-          `<div class="r"><button type="button" class="b" data-m="clear">Clear pattern</button></div>`
+          }).join("")}</div>`).join("")}</div>`
         ] : [
           row("First beat", FIRST.map(([t2, label]) => chip(`first:${t2}`, s2.beats[0] === t2, label)).join("")),
           row("Notes", SUBDIVISIONS.map((n) => chip(`notes:${n}`, s2.subdivision === n, noteIcon(n), NOTES[n])).join("")),
+          nextHalf,
           row("Each beat", s2.beats.map((t2, i) => `<button type="button" class="b" data-m="beat:${i}" title="Beat ${i + 1}: ${TONES[t2]}. Press to change it." aria-label="Beat ${i + 1}: ${TONES[t2]}"><i class="tone" data-t="${t2}"></i>${i + 1}</button>`).join("") + `<p class="n">Press a beat to make it high, a bell, silent or normal.</p>`),
           row("Sound", CLICK_SOUNDS.map((x) => chip(`sound:${x}`, s2.sound === x, SOUNDS[x])).join("")),
           slider("clickVol", "Volume", p.clickVol),
           slider("swing", "Swing", m.swing, s2.subdivision % 2 === 1)
           // only eighths and sixteenths have an off-beat eighth to move
         ],
-        row("Silent bars", stepper("rest", "Silent bars", s2.restBars ? bars(s2.restBars) : "Off", s2.restBars > 0, s2.restBars < MAX_REST_BARS) + (s2.restBars ? `<span>after</span>${stepper("heard", "Bars you hear", bars(s2.playBars), s2.playBars > 1, s2.playBars < MAX_PLAY_BARS)}` : "") + `<p class="n">It goes silent and you keep the beat.</p>`)
+        `</div><div class="both"><div class="r"><label class="chk"><input type="checkbox" data-m="count"${p.countIn ? " checked" : ""}> Count-in</label><p class="n">You hear one bar of clicks before the ${m.drumming ? "drums start" : "first bar"}.</p></div><div class="half">`,
+        row("Silent bars", stepper("rest", "Silent bars", s2.restBars ? bars(s2.restBars) : "Off", s2.restBars > 0, s2.restBars < MAX_REST_BARS) + (s2.restBars ? "" : `<p class="n">It goes silent and you keep the beat.</p>`)),
+        s2.restBars ? row("After", stepper("heard", "Bars you hear", bars(s2.playBars), s2.playBars > 1, s2.playBars < MAX_PLAY_BARS)) : "",
+        `</div></div>`
       ].join("");
     }
     function draw() {
@@ -3893,6 +3929,7 @@ var MusickitTheory = (() => {
     el.addEventListener("change", (e) => {
       const i = e.target;
       if (i.dataset.m === "groove") m.setGroove(i.value);
+      else if (i.dataset.m === "count") m.set({ countIn: i.checked });
       redraw();
     });
     draw();
@@ -3992,8 +4029,11 @@ var MusickitTheory = (() => {
     get seconds() {
       return this.live ? Math.max(0, Math.min(this.live.ctx.currentTime, this.live.to) - this.live.from) : 0;
     }
-    /** Opens the microphone and records, from the next bar line while the metronome plays. Throws what getUserMedia throws. */
-    async start(ctx, deviceId) {
+    /**
+     * Opens the microphone and records, from the next bar line while the metronome plays. `opened` runs once the microphone is on,
+     * so a count-in started there isn't over before it. Throws what getUserMedia throws.
+     */
+    async start(ctx, deviceId, opened) {
       if (this.live || this.opening) return;
       const n = ++this.attempt;
       this.opening = true;
@@ -4009,9 +4049,10 @@ var MusickitTheory = (() => {
         mute.gain.value = 0;
         source.connect(node).connect(mute).connect(ctx.destination);
         const track = stream.getAudioTracks()[0];
+        opened?.();
         const grid = this.grid();
         const soon = ctx.currentTime + 0.05;
-        const from = grid ? grid.line + Math.ceil((soon + 60 / grid.bpm - grid.line) / grid.bar) * grid.bar : soon;
+        const from = grid ? grid.line + Math.max(0, Math.ceil((soon + 60 / grid.bpm - grid.line) / grid.bar)) * grid.bar : soon;
         const late = (ctx.outputLatency || 0) + (track.getSettings().latency || 0);
         this.chunks = [];
         this.live = { ctx, stream, nodes: [source, node, mute], from, to: Infinity, late, grid, bars: null };

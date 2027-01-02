@@ -602,6 +602,7 @@
     .ctl button.cog[aria-expanded="true"], .ctl button.cog:hover { color: var(--ink); }
     .mcfg { position: fixed; z-index: 2147483200; width: 420px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; box-sizing: border-box; display: grid; gap: 12px;
       background: var(--tool); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: 0 8px 28px rgb(0 0 0 / .25); }
+    .mcfg.wide { width: 720px; }
     .pop i { font-style: normal; color: var(--soft); font-size: 11px; }
     /* A note's number when the note is outside the key: rose, and pointing at it (or focusing it) says why. */
     :is(td.notes, .pop) i.off { color: var(--out); text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
@@ -1295,7 +1296,7 @@
       if (!e.target.closest?.(".cfg-wrap")) showCfg(false);
       if (!e.target.closest?.(".tm-wrap")) showThemes(false);
     };
-    T.mountMetroPanel($("metroSet"), metro, { noTab: true, changed: metroChanged });
+    redrawMetro = T.mountMetroPanel($("metroSet"), metro, { noTab: true, changed: metroChanged });
     $("rec").onclick = toggleRecord;
     $("recTakes").onclick = () => showTakes(true);
     $("recStop").onclick = stopTake;
@@ -2908,6 +2909,7 @@
   const metro = new T.Metro(prefs, savePrefs);
   let audio = null; // the metronome's and the recorder's, so takes sit on the beat
   let out = null; // what the metronome plays into
+  let redrawMetro = () => {}; // the settings' panel, when one of them changes elsewhere
 
   const metroLabel = (on) => `${icon(on ? "square" : "play", 13)}<span>${on ? "Stop" : "Start"}</span>`;
   const muteLabel = () => `${icon(prefs.muted ? "volume-x" : "volume-2", 14)}<span>Mute</span>`;
@@ -2925,13 +2927,21 @@
   // The settings' popover sits beside its cog, like the tuner's: to the right of a left toolbar, to the left of a right one, under a top one.
   function placeCfg() {
     const pop = $("mcfg"), b = $("metroCfg").getBoundingClientRect();
-    const w = pop.offsetWidth;
-    let left = prefs.bar === "right" ? b.left - w - 8 : prefs.bar === "left" ? b.right + 8 : b.left;
-    left = Math.max(8, Math.min(innerWidth - w - 8, left));
-    // Above the page's bar at the bottom (Reader view, Autoscroll, Theory), which sits over Reader view.
     const bar = $("readerBtn")?.closest(".bar")?.getBoundingClientRect();
-    const floor = bar?.height && bar.left < left + w && bar.right > left ? bar.top : innerHeight;
-    pop.style.maxHeight = Math.max(120, floor - 16) + "px";
+    let left, floor;
+    const fit = (wide) => {
+      pop.classList.toggle("wide", wide);
+      $("metroSet").classList.toggle("two", wide);
+      const w = pop.offsetWidth;
+      left = prefs.bar === "right" ? b.left - w - 8 : prefs.bar === "left" ? b.right + 8 : b.left;
+      left = Math.max(8, Math.min(innerWidth - w - 8, left));
+      // Above the page's bar at the bottom (Reader view, Autoscroll, Theory), which sits over Reader view.
+      floor = bar?.height && bar.left < left + w && bar.right > left ? bar.top : innerHeight;
+      pop.style.maxHeight = Math.max(120, floor - 16) + "px";
+      return pop.scrollHeight <= pop.clientHeight;
+    };
+    // Two columns where one would scroll, if the window has the width for them.
+    if (!fit(false) && innerWidth >= 640) fit(true);
     const h = pop.offsetHeight;
     const top = prefs.bar === "top" ? b.bottom + 8 : b.top;
     pop.style.left = left + "px";
@@ -2986,7 +2996,7 @@
       b.innerHTML = metroLabel(on);
       b.setAttribute("aria-pressed", String(on));
     }
-    $("dots")?.classList.remove("rest");
+    $("dots")?.classList.remove("rest", "count");
     $("dots")?.querySelectorAll("i").forEach((d) => d.classList.remove("on"));
     drawRec(); // it says how a take will start
   }
@@ -3086,15 +3096,29 @@
   }
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+  // As in attunr's looper: Record with the metronome stopped and Count-in ticked starts it, and the take begins on beat 1 after
+  // the count. With the metronome already playing there is no count: the take begins on the next bar.
+  let counted = false; // this take's count-in started the metronome
+  function stopRecord() {
+    const called = counted && recorder.phase === "waiting"; // stopped in the count: the metronome goes too
+    counted = false;
+    recorder.stop();
+    if (called) setMetronome(false);
+  }
   async function toggleRecord() {
-    if (recorder.phase !== "idle") return recorder.stop();
+    if (recorder.phase !== "idle") return stopRecord();
+    counted = false;
     recError = "";
     showTakes(false); // the song in sight while you play
     stopTake(); // or the microphone would record it too
     startAudio();
     try {
       if (prefs.recInput) await listInputs();
-      await recorder.start(audio, prefs.recInput?.id);
+      await recorder.start(audio, prefs.recInput?.id, () => {
+        if (!metro.prefs.countIn || metro.playing) return;
+        setMetronome(true);
+        counted = true;
+      });
     } catch (e) {
       const refused = e?.name === "NotAllowedError" || e?.name === "SecurityError";
       recError = refused && (await micGranted()) === "denied" ? "Chrome is blocking the microphone on this site. Press the icon to the left of the web address, turn Microphone on, then press Record."
@@ -3104,7 +3128,7 @@
       showTakes(true);
     }
   }
-  document.addEventListener("visibilitychange", () => { if (document.hidden) recorder.stop(); }); // a hidden tab doesn't record
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopRecord(); }); // a hidden tab doesn't record
 
   // While a take made at this tempo loops, the metronome starts on its next bar line.
   function takeLine() {
@@ -3172,7 +3196,7 @@
     for (const x of [b, $("recTakes"), $("recStop")]) x.tabIndex = -1;
     if ($("rpop").open && takesKey() !== takesDrawn) drawTakes();
   }
-  const takesKey = () => JSON.stringify([takes.map((t) => t.id), playingTake?.take.id, prefs.recLoop, recError, recorder.phase, metro.playing, metro.bpm, recInfo, inputs, prefs.recInput]);
+  const takesKey = () => JSON.stringify([takes.map((t) => t.id), playingTake?.take.id, prefs.recLoop, recError, recorder.phase, metro.playing, metro.bpm, prefs.countIn, recInfo, inputs, prefs.recInput]);
   let recInfo = false; // the (i) is open
   // A take's sound as bars, the loudest one full height.
   function waveOf(take) {
@@ -3199,21 +3223,24 @@
   function drawTakes() {
     const pop = $("rpop").firstElementChild, ph = recorder.phase, on = ph !== "idle", had = root.activeElement?.closest?.("#rpop") && root.activeElement.dataset.r;
     takesDrawn = takesKey();
-    const hint = { idle: metro.playing ? "Starts on the next bar and ends on a whole bar." : "Starts right away. Turn the metronome on to get whole bars.",
+    const hint = { idle: metro.playing ? "Starts on the next bar and ends on a whole bar."
+        : prefs.countIn ? "Starts after one bar of count-in and ends on a whole bar. The metronome starts with it."
+        : "Starts right away. Turn the metronome or Count-in on to get whole bars.",
       opening: "Opening the input…", waiting: "Get ready: starts on the next bar", recording: prefs.recLoop ? "Recording. Stop to hear it loop" : "Recording", ending: "Recording to the end of the bar…" }[ph];
     pop.innerHTML = `<div class="th"><h2 id="recTitle">Takes</h2><span class="thb">
         <button type="button" data-r="info" aria-label="About the recorder" title="About the recorder" aria-expanded="${recInfo}" aria-controls="recInfo">${icon("info", 16)}</button>
         <button type="button" data-r="x" aria-label="Close">${icon("x", 16)}</button></span></div>
       <dl id="recInfo" ${recInfo ? "" : "hidden"}>
         <dt>Loop</dt><dd>Press Stop and the take repeats straight away, until you press Stop loop in the toolbar. Untick Loop to play takes once.</dd>
-        <dt>In time</dt><dd>Turn the metronome on before you record, and the take is cut to whole bars. It stays in time with the metronome at the same tempo and beats.</dd>
+        <dt>In time</dt><dd>Turn the metronome or Count-in on before you record, and the take is cut to whole bars. It stays in time with the metronome at the same tempo and beats.</dd>
         <dt>Input</dt><dd>Every channel of the input is recorded, mixed into one. Use headphones, or a microphone picks up the metronome too.</dd>
         <dt>Your takes</dt><dd>They are gone when you close or reload this page, so download the ones you want. Nothing is uploaded.</dd>
         <dt>Layers</dt><dd>To play loops on top of each other, use the free <a href="https://looper.attunr.app" target="_blank" rel="noopener">attunr looper</a>.</dd>
       </dl>
       <div class="rgo"><button type="button" class="tgo" data-r="rec" aria-pressed="${on}">${{ idle: "Record", opening: "Cancel", waiting: "Cancel", recording: "Stop", ending: "Finishing…" }[ph]}</button>
         <label><input type="checkbox" data-r="loop" ${prefs.recLoop ? "checked" : ""}> Loop</label>
-        <label><input type="checkbox" data-r="metro" ${metro.playing ? "checked" : ""}> Metronome (${metro.bpm} bpm)</label></div>
+        <label><input type="checkbox" data-r="metro" ${metro.playing ? "checked" : ""}> Metronome (${metro.bpm} bpm)</label>
+        <label><input type="checkbox" data-r="count" ${prefs.countIn ? "checked" : ""}> Count-in</label></div>
       <p>${hint}</p>
       <label class="rin"><span>Input</span><select data-r="input" ${on ? "disabled" : ""}>${inputOptions()}</select></label>
       ${recError ? `<p class="terr" role="alert">${esc(recError)}</p>` : ""}
@@ -3246,6 +3273,7 @@
       prefs.recInput = inputs.find((d) => d.id === e.target.value) || (e.target.value ? prefs.recInput : null);
       recError = "";
     } else if (e.target.dataset.r === "metro") return setMetronome(e.target.checked);
+    else if (e.target.dataset.r === "count") { metro.set({ countIn: e.target.checked }); redrawMetro(); }
     else if (e.target.dataset.r === "loop") {
       prefs.recLoop = e.target.checked;
       if (playingTake) playingTake.source.loop = prefs.recLoop; // unticked, it plays to its end and stops
